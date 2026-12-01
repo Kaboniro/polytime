@@ -29,10 +29,12 @@ export default async function AdminResourcePage({ params }) {
 
   return (
     <div>
-      <HeadingInfo as="h1" title={resource.plural} className={participantsNote ? "mb-1" : "mb-6"}>
-        Everything in the database, whatever its status. Only approved rows appear on the public site.
-      </HeadingInfo>
-      {participantsNote && <p className="text-neutral-500 text-sm mb-6 mt-1">{participantsNote}</p>}
+      <div className="mb-6 border-b border-neutral-800 pb-4">
+        <HeadingInfo as="h1" title={resource.plural}>
+          Everything in the database, whatever its status. Only approved rows appear on the public site.
+        </HeadingInfo>
+        {participantsNote && <p className="mt-1 text-sm font-semibold text-neutral-500">{participantsNote}</p>}
+      </div>
       <ResourceTable table={table} resource={resource} rows={rows} />
     </div>
   );

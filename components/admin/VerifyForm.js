@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import FunnyFace, { WRONG_MOODS } from "@/components/admin/FunnyFaces";
 import LoginScatter from "@/components/admin/LoginScatter";
+import { btnPrimary } from "@/lib/ui";
 
 // Lines for each wrong guess, in order (it cycles if there are ever more).
 // Mean only to the person typing, and only mildly.
@@ -133,7 +134,7 @@ export default function VerifyForm() {
         <FunnyFace mood={mood} size={132} />
       </div>
       <LoginScatter />
-      <h1 className="mt-3 min-h-[3.5rem] text-lg font-bold text-neutral-50" aria-live="off">
+      <h1 className="mt-3 min-h-[3.5rem] text-xl font-black text-ink" aria-live="off">
         {QUIPS[quip]}
       </h1>
 
@@ -150,7 +151,7 @@ export default function VerifyForm() {
           maxLength={12}
           value={code}
           onChange={(e) => setCode(e.target.value.toUpperCase())}
-          className="w-full rounded-lg border border-neutral-800 bg-neutral-900 px-3 py-3 text-center font-mono text-xl tracking-[0.3em] text-neutral-100 placeholder:tracking-widest placeholder:text-neutral-600 focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-500/50 disabled:opacity-50"
+          className="w-full rounded-xl border-2 border-neutral-700 bg-white px-3 py-3 text-center font-mono text-xl font-bold tracking-[0.3em] text-ink placeholder:tracking-widest placeholder:text-neutral-500 focus:border-go focus:outline-none focus:ring-2 focus:ring-go/40 disabled:opacity-50"
         />
         <div aria-live="polite" className="min-h-[3.25rem] text-center text-sm">
           {message && <p className={tone[message.tone]}>{message.text}</p>}
@@ -160,19 +161,16 @@ export default function VerifyForm() {
             </p>
           )}
         </div>
-        <button
-          disabled={busy || locked || !code.trim()}
-          className="w-full rounded-lg bg-orange-500 px-4 py-2 text-sm font-medium text-black transition-colors hover:bg-orange-400 disabled:opacity-50"
-        >
+        <button type="submit" disabled={busy || locked || !code.trim()} className={`w-full ${btnPrimary}`}>
           {busy ? "hmmm....." : "Open the admin panel"}
         </button>
       </form>
 
-      <div className="mt-4 flex items-center justify-between text-xs text-neutral-400">
-        <button type="button" onClick={resend} disabled={cooldown > 0} className="underline hover:text-neutral-200 disabled:no-underline disabled:opacity-60">
+      <div className="mt-4 flex items-center justify-between text-xs font-bold text-neutral-400">
+        <button type="button" onClick={resend} disabled={cooldown > 0} className="underline hover:text-ink disabled:no-underline disabled:opacity-60">
           {cooldown > 0 ? `hmmm..... ${cooldown}s` : "Send me a new code"}
         </button>
-        <a href="/admin/login" className="underline hover:text-neutral-200">
+        <a href="/admin/login" className="underline hover:text-ink">
           Start over
         </a>
       </div>

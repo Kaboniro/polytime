@@ -4,6 +4,7 @@ import HeadingInfo from "@/components/HeadingInfo";
 import AutoRefresh from "@/components/admin/AutoRefresh";
 import SubmissionList from "@/components/admin/SubmissionList";
 import { SUBMISSION_TAGS as TAGS } from "@/lib/constants";
+import { segment, segmented } from "@/lib/ui";
 
 export const dynamic = "force-dynamic";
 
@@ -27,26 +28,23 @@ export default async function SubmissionsPage({ searchParams }) {
   return (
     <div>
       <AutoRefresh />
-      <div className="mb-6">
+      <div className="mb-6 border-b border-neutral-800 pb-4">
         <HeadingInfo as="h1" title={`Submissions (${open} open)`}>
           Everything sent through the public site&apos;s forms: suggested events and links, and messages from the
           Query form (removal requests, corrections, questions). Approving an event or link publishes it and moves it
           to its Events / Links tab. Nothing here is shown publicly until you approve it.
         </HeadingInfo>
       </div>
-      <nav aria-label="Submission types" className="mb-5 flex flex-wrap gap-2">
+      <nav aria-label="Submission types" className={`mb-5 flex-wrap ${segmented}`}>
         {chips.map((c) => (
           <a
             key={c.key}
             href={c.href}
             aria-current={c.key === type ? "page" : undefined}
-            className={`rounded-full border px-3 py-1.5 text-sm transition-colors ${
-              c.key === type
-                ? "border-neutral-50 bg-neutral-50 font-semibold text-neutral-950"
-                : "border-neutral-700 text-neutral-300 hover:bg-neutral-800"
-            }`}
+            className={segment(c.key === type)}
           >
-            {c.label} <span className="ml-1 text-xs opacity-80">{c.n}</span>
+            {c.key !== "all" && <span className={`h-2.5 w-2.5 rounded-[2px] ${TAGS[c.key].className}`} aria-hidden="true" />}
+            {c.label} <span className="text-xs font-bold tabular-nums text-neutral-500">{c.n}</span>
           </a>
         ))}
       </nav>

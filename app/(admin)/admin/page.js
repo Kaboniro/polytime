@@ -22,7 +22,7 @@ export default async function AdminPage() {
   return (
     <div>
       <AutoRefresh />
-      <div className="mb-8">
+      <div className="mb-6 border-b border-neutral-800 pb-4">
         <HeadingInfo as="h1" title="Review queue">
           Events and links the crawler found, waiting for a decision. Only approved items show up on the public
           pages. Anything visitors send through the site's forms is on the Submissions tab.
@@ -32,9 +32,10 @@ export default async function AdminPage() {
       {openSubmissions > 0 && (
         <a
           href="/admin/submissions"
-          className="mb-6 block rounded-2xl border border-orange-500/60 bg-orange-500/10 px-4 py-3 text-sm text-neutral-100 hover:bg-orange-500/15"
+          className="mb-6 flex items-center gap-2 rounded-2xl border border-band bg-band/15 px-4 py-3 text-sm font-semibold text-ink transition-colors hover:bg-band/25"
         >
-          <strong>{openSubmissions}</strong> open {openSubmissions === 1 ? "submission" : "submissions"} from visitors (events, links and queries) — open Submissions →
+          <span className="h-2 w-2 shrink-0 rounded-full bg-band" aria-hidden="true" />
+          <strong className="font-black">{openSubmissions}</strong> open {openSubmissions === 1 ? "submission" : "submissions"} from visitors (events, links and queries) — open Submissions →
         </a>
       )}
 

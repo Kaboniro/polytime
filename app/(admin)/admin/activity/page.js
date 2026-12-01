@@ -15,9 +15,9 @@ export const metadata = { title: "Activity — PolyTime Admin" };
 
 function Card({ title, note, children, className = "" }) {
   return (
-    <section className={`min-w-0 rounded-2xl border border-neutral-800 bg-neutral-900/60 p-4 ${className}`}>
-      <h2 className="text-sm font-semibold text-neutral-50">{title}</h2>
-      {note && <p className="mt-0.5 mb-3 text-xs text-neutral-500">{note}</p>}
+    <section className={`min-w-0 rounded-2xl border border-neutral-800 bg-white p-4 ${className}`}>
+      <h2 className="text-sm font-black text-ink">{title}</h2>
+      {note && <p className="mt-0.5 mb-3 text-xs font-semibold text-neutral-500">{note}</p>}
       {!note && <div className="mb-3" />}
       {children}
     </section>
@@ -42,19 +42,19 @@ export default async function ActivityPage({ searchParams }) {
 
   return (
     <div>
-      <div className="mb-5">
+      <div className="mb-6 border-b border-neutral-800 pb-4">
         <HeadingInfo as="h1" title="Activity">
           Visitors who accepted the cookie banner — a fraction of total traffic, not all of it. Nothing here
           is tied to a name or account, only a random id. Times are UTC. A <em>session</em> is one visitor's
           run of page views with no gap over 30 minutes; a <em>bounce</em> is a session of a single page. See{" "}
-          <a href="/privacy" className="text-orange-400 hover:underline">/privacy</a> for what's collected.
+          <a href="/privacy" className="font-bold text-orange-400 hover:underline">/privacy</a> for what's collected.
         </HeadingInfo>
       </div>
 
       <ActivityControls range={range} page={page} pages={PUBLIC_PATHS} />
 
       {r.hiddenViews > 0 && (
-        <p className="mb-5 rounded-xl border border-neutral-800 bg-neutral-900/60 px-3 py-2 text-xs text-neutral-400">
+        <p className="mb-5 rounded-xl border border-neutral-800 bg-neutral-900 px-3 py-2 text-xs font-semibold text-neutral-400">
           {r.hiddenViews.toLocaleString()} recorded view{r.hiddenViews === 1 ? "" : "s"} of pages that don't
           exist on the site (
           {r.hiddenPaths.map((h, i) => (
@@ -68,7 +68,7 @@ export default async function ActivityPage({ searchParams }) {
       )}
 
       {c.views === 0 ? (
-        <div className="rounded-2xl border border-dashed border-neutral-800 p-10 text-center text-neutral-500">
+        <div className="rounded-2xl border border-dashed border-neutral-700 bg-white p-10 text-center text-sm font-semibold text-neutral-500">
           No activity in this period{page ? ` on ${pageLabel(page)}` : ""} — either nobody visited, or nobody has
           accepted the cookie banner yet. Try a longer range.
         </div>

@@ -16,11 +16,11 @@ export function BarList({ items, tone = "views", empty = "Nothing to show yet.",
       {items.map((i, n) => (
         <li key={i.key}>
           <div className="flex items-baseline justify-between gap-3 text-sm">
-            <span className="min-w-0 truncate text-neutral-100">
+            <span className="min-w-0 truncate font-semibold text-neutral-100">
               {startRank != null && <span className="mr-2 inline-block w-6 text-right text-xs tabular-nums text-neutral-500">{startRank + n}</span>}
               {i.label}
             </span>
-            <span className="shrink-0 tabular-nums text-neutral-200">
+            <span className="shrink-0 font-bold tabular-nums text-ink">
               {i.value.toLocaleString()}
               {i.sub && <span className="ml-2 text-xs text-neutral-500">{i.sub}</span>}
             </span>
@@ -51,7 +51,7 @@ export function SplitBar({ a, b }) {
               <span className="h-2.5 w-2.5 rounded-sm" style={{ background: color }} />
               {p.label}
             </dt>
-            <dd className="font-semibold text-neutral-50 tabular-nums">
+            <dd className="font-black tabular-nums text-ink">
               {count(p.value)} <span className="text-xs font-normal text-neutral-500">{total ? Math.round((p.value / total) * 100) : 0}%</span>
             </dd>
           </div>

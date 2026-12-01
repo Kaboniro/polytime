@@ -4,10 +4,11 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { QueryItem } from "@/components/admin/QueryList";
 import { SUBMISSION_TAGS as TAGS } from "@/lib/constants";
+import { btnSm, emptyBox, pill, textLink } from "@/lib/ui";
 
 function Tag({ kind }) {
   const t = TAGS[kind];
-  return <span className={`mr-2 inline-block rounded-full px-2 py-0.5 text-[11px] font-bold ${t.className}`}>{t.label}</span>;
+  return <span className={`mr-2 ${pill} ${t.className}`}>{t.label}</span>;
 }
 
 // Submitted URLs are untrusted — only link out to plain http(s) addresses.
@@ -48,24 +49,24 @@ function EntryItem({ item }) {
     item.kind === "event"
       ? [item.event_type, item.category, item.software, [item.start_date, item.end_date].filter(Boolean).join(" → "), item.host]
       : [item.category];
-  const btn = "text-xs px-2.5 py-1.5 bg-neutral-800 text-neutral-300 hover:bg-neutral-700 disabled:opacity-50";
+  const btn = btnSm();
 
   return (
-    <li className="rounded-2xl border border-neutral-800 bg-neutral-900/60 p-4">
+    <li className="rounded-2xl border border-neutral-800 bg-white p-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <Tag kind={item.kind} />
-          <h3 className="mt-1 font-semibold text-neutral-50">{item.title}</h3>
+          <h3 className="mt-1.5 font-black text-ink">{item.title}</h3>
           <p className="text-xs text-neutral-500">{item.created_at} (UTC)</p>
         </div>
-        <div className="flex shrink-0 flex-wrap gap-2">
+        <div className="flex shrink-0 flex-wrap gap-1.5">
           {siteUrl && (
             <a
               href={siteUrl}
               target="_blank"
               rel="noopener noreferrer"
               title={siteUrl}
-              className="text-xs px-2.5 py-1.5 bg-sky-500/15 text-sky-400 hover:bg-sky-500/25"
+              className={btnSm("info")}
             >
               Visit ↗
             </a>
@@ -76,7 +77,7 @@ function EntryItem({ item }) {
           <button
             disabled={busy}
             onClick={() => act("approve")}
-            className="text-xs px-2.5 py-1.5 bg-emerald-500/15 text-emerald-400 hover:bg-emerald-500/25 disabled:opacity-50"
+            className={btnSm("go")}
           >
             Approve
           </button>
@@ -86,7 +87,7 @@ function EntryItem({ item }) {
           <button
             disabled={busy}
             onClick={() => act("delete")}
-            className="text-xs px-2.5 py-1.5 bg-red-500/15 text-red-400 hover:bg-red-500/25 disabled:opacity-50"
+            className={btnSm("danger")}
           >
             Delete
           </button>
@@ -115,7 +116,7 @@ function EntryItem({ item }) {
             {isEmail(item.submitted_by) ? (
               <a
                 href={`mailto:${item.submitted_by}?subject=${encodeURIComponent("Re: " + item.title)}`}
-                className="text-orange-400 hover:underline"
+                className={textLink}
               >
                 {item.submitted_by}
               </a>
@@ -133,7 +134,7 @@ function EntryItem({ item }) {
 export default function SubmissionList({ items }) {
   if (items.length === 0) {
     return (
-      <div className="rounded-2xl border border-dashed border-neutral-800 p-10 text-center text-neutral-500">
+      <div className={emptyBox}>
         Nothing here yet.
       </div>
     );

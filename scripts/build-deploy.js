@@ -5,7 +5,7 @@
 //   npm run build:deploy           # build + commit to the deploy branch
 //   git push origin deploy         # then publish it
 //
-// Branch layout (see deploy/cpanel/DEPLOY.md, copied in as the README):
+// Branch layout (deploy/cpanel/DEPLOY.md, if present, is copied in as the README):
 //   node_modules/   the packages the app and crawler need, already installed
 //   server/         the cPanel "Application root": server.js, .next, public,
 //                   crawler, plus data/ and .env.production created on the
@@ -73,7 +73,10 @@ copy(path.join(root, "crawler"), path.join(server, "crawler"));
 copy(path.join(root, "lib", "geography.js"), path.join(server, "lib", "geography.js")); // read as text by crawl.js
 copy(path.join(root, "node_modules", "undici"), path.join(work, "node_modules", "undici"));
 copy(path.join(root, "deploy", "env.production.example"), path.join(server, ".env.production.example"));
-copy(path.join(root, "deploy", "cpanel", "DEPLOY.md"), path.join(work, "README.md"));
+// The cPanel guide doubles as the branch README, when it exists (the site now
+// runs on a VPS, so the guide may have been removed).
+const guide = path.join(root, "deploy", "cpanel", "DEPLOY.md");
+if (fs.existsSync(guide)) copy(guide, path.join(work, "README.md"));
 fs.writeFileSync(
   path.join(work, ".gitignore"),
   ["# Created on the server; a git pull must never touch them.", "server/data/", "server/.env.production", "server/.env.local", "server/tmp/", "server/node_modules", "*.log", ""].join("\n")

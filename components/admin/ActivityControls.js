@@ -1,6 +1,7 @@
 "use client";
 
 import { pageLabel } from "@/components/admin/activityFormat";
+import { btnSecondary, segment, segmented } from "@/lib/ui";
 
 const RANGES = [
   ["7d", "7 days"],
@@ -40,27 +41,25 @@ export default function ActivityControls({ range, page, pages }) {
 
   return (
     <div className="mb-6 flex flex-wrap items-center gap-3">
-      <nav className="flex flex-wrap gap-1 rounded-full border border-neutral-800 p-1" aria-label="Date range">
+      <nav className={`flex-wrap ${segmented}`} aria-label="Date range">
         {RANGES.map(([value, label]) => (
           <a
             key={value}
             href={qs({ range: value })}
             aria-current={range === value ? "page" : undefined}
-            className={`rounded-full px-3 py-1 text-xs font-medium transition-colors ${
-              range === value ? "bg-orange-500 text-black" : "text-neutral-300 hover:bg-neutral-800"
-            }`}
+            className={segment(range === value)}
           >
             {label}
           </a>
         ))}
       </nav>
 
-      <label className="flex items-center gap-2 text-xs text-neutral-400">
+      <label className="flex items-center gap-2 text-[11px] font-black uppercase tracking-[0.06em] text-neutral-500">
         Page
         <select
           value={page || ""}
           onChange={(e) => (window.location.href = qs({ page: e.target.value || null }))}
-          className="rounded-xl border border-neutral-800 bg-neutral-900 px-2.5 py-1.5 text-xs text-neutral-100"
+          className="h-9 rounded-xl border border-neutral-700 bg-white px-2.5 text-[13px] font-semibold normal-case tracking-normal text-neutral-100 focus:border-go focus:outline-none focus:ring-2 focus:ring-go/40"
         >
           <option value="">All pages</option>
           {pages.map((p) => (
@@ -72,13 +71,13 @@ export default function ActivityControls({ range, page, pages }) {
       </label>
 
       <details className="relative ml-auto">
-        <summary className="cursor-pointer list-none rounded-full border border-neutral-700 px-3 py-1.5 text-xs font-medium text-neutral-200 hover:bg-neutral-800">
+        <summary className={`cursor-pointer list-none [&::-webkit-details-marker]:hidden ${btnSecondary}`}>
           Export ▾
         </summary>
-        <ul className="absolute right-0 z-20 mt-1 w-56 rounded-xl border border-neutral-700 bg-neutral-950 p-1 shadow-lg">
+        <ul className="absolute right-0 z-20 mt-1 w-56 rounded-xl border border-neutral-700 bg-white p-1 shadow-xl">
           {EXPORTS.map(([type, format, label]) => (
             <li key={type}>
-              <a href={exportHref(type, format)} download className="block rounded-lg px-3 py-2 text-xs text-neutral-200 hover:bg-neutral-800">
+              <a href={exportHref(type, format)} download className="block rounded-lg px-3 py-2 text-xs font-semibold text-neutral-200 hover:bg-go-wash hover:text-ink">
                 {label}
               </a>
             </li>

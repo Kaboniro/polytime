@@ -41,23 +41,25 @@ export default async function AdminLayout({ children }) {
   return (
     <html lang="en" className={nunito.variable}>
       <body className="min-h-screen bg-neutral-950 text-neutral-100 antialiased">
-        <header className="sticky top-0 z-30 border-b border-neutral-800 bg-neutral-950/80 backdrop-blur">
-          <div className="mx-auto flex min-h-16 max-w-[1760px] flex-wrap items-center justify-between gap-x-4 px-4 py-2 sm:px-6">
-            <a href={authed ? "/admin" : "/"} className="flex items-center gap-2 text-base font-semibold tracking-tight">
-              <HexClockLogo size={28} />
+        {/* The same grapefruit-pink band as the public header, so the panel
+            reads as part of the same site; the ink "Admin" tag marks where you are. */}
+        <header className="bg-band text-ink">
+          <div className="mx-auto flex max-w-[1760px] flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3 sm:px-8">
+            <a href={authed ? "/admin" : "/"} className="flex items-center gap-2.5 text-xl font-black tracking-tight">
+              <HexClockLogo size={30} />
               PolyTime
-              <span className="rounded-full bg-orange-500 px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-black">Admin</span>
+              <span className="rounded-full bg-ink px-2.5 py-0.5 text-[11px] font-black uppercase tracking-[0.08em] text-white">Admin</span>
             </a>
+            {authed && <NavLinks items={ADMIN_NAV} />}
             <div className="flex flex-wrap items-center gap-1">
-              {authed && <NavLinks items={ADMIN_NAV} />}
-              <a href="/" className="rounded-full px-3 py-1.5 text-sm font-medium text-neutral-400 transition-colors hover:bg-neutral-800 hover:text-neutral-50">
+              <a href="/" className="rounded-full px-3 py-2 text-[13px] font-extrabold text-ink transition-colors hover:bg-ink/10">
                 Public site ↗
               </a>
               {authed && <LogoutClient />}
             </div>
           </div>
         </header>
-        <main className="mx-auto w-full max-w-[1760px] px-4 py-8 sm:px-6">{children}</main>
+        <main className="mx-auto w-full max-w-[1760px] px-4 pt-8 pb-16 sm:px-8">{children}</main>
       </body>
     </html>
   );

@@ -6,9 +6,9 @@
 // tiles sit above).
 export default function StatTile({ label, value, sub }) {
   return (
-    <div className="rounded-2xl border border-neutral-800 bg-neutral-900/60 px-4 py-3 transition-[transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:-rotate-[0.35deg] hover:shadow-[4px_4px_0_var(--color-neutral-100)] motion-reduce:!transform-none">
-      <p className="text-xs text-neutral-500">{label}</p>
-      <p className="mt-1 text-xl font-semibold text-neutral-50">{value}</p>
+    <div className="rounded-2xl border border-neutral-800 bg-white px-4 py-3">
+      <p className="text-[11px] font-black uppercase tracking-[0.06em] text-neutral-500">{label}</p>
+      <p className="mt-1 text-2xl font-black text-ink">{value}</p>
       {sub && <p className="mt-0.5 text-[11px] leading-snug">{sub}</p>}
     </div>
   );

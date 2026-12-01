@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { btnSm, emptyBox, pill } from "@/lib/ui";
 
 const LABELS = {
   events: (r) => r.title,
@@ -40,39 +41,39 @@ function Row({ table, row }) {
   }
 
   return (
-    <div className="flex items-start justify-between gap-4 py-3 border-b border-neutral-800 last:border-b-0">
+    <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2 border-b border-neutral-800 px-4 py-3 last:border-b-0 hover:bg-neutral-900/60">
       <div className="min-w-0">
-        <p className="text-sm font-medium text-neutral-100 truncate">{LABELS[table](row)}</p>
+        <p className="truncate text-sm font-extrabold text-ink">{LABELS[table](row)}</p>
         <p className="text-xs text-neutral-500 truncate">{SUBLABELS[table](row)}</p>
         {row.submitted_by === "crawler" ? (
-          <span className="mt-1 inline-block rounded-full bg-sky-500/15 px-2 py-0.5 text-[11px] font-semibold text-sky-400">Crawler</span>
+          <span className={`mt-1 ${pill} bg-cerulean/15`}>Crawler</span>
         ) : (
-          row.submitted_by && <p className="text-xs text-neutral-600">from {row.submitted_by}</p>
+          row.submitted_by && <p className="text-xs text-neutral-500">from {row.submitted_by}</p>
         )}
-        {row.submitter_note && <p className="text-xs text-neutral-600 italic">"{row.submitter_note}"</p>}
+        {row.submitter_note && <p className="text-xs italic text-neutral-500">"{row.submitter_note}"</p>}
       </div>
-      <div className="flex gap-2 shrink-0">
+      <div className="flex shrink-0 flex-wrap gap-1.5">
         {siteUrl && (
           <a
             href={siteUrl}
             target="_blank"
             rel="noopener noreferrer"
             title={siteUrl}
-            className="text-xs px-2.5 py-1.5 bg-sky-500/15 text-sky-400 hover:bg-sky-500/25"
+            className={btnSm("info")}
           >
             Visit ↗
           </a>
         )}
         <a
           href={`/admin/${table}/${row.id}`}
-          className="text-xs px-2.5 py-1.5 bg-neutral-800 text-neutral-300 hover:bg-neutral-700"
+          className={btnSm()}
         >
           Edit
         </a>
         <button
           disabled={busy}
           onClick={() => act("approve")}
-          className="text-xs px-2.5 py-1.5 bg-emerald-500/15 text-emerald-400 hover:bg-emerald-500/25 disabled:opacity-50"
+          className={btnSm("go")}
         >
           Approve
         </button>
@@ -80,21 +81,21 @@ function Row({ table, row }) {
           disabled={busy}
           onClick={() => act("archive")}
           title="Set aside without approving — hidden from the site, kept in the resource tab"
-          className="text-xs px-2.5 py-1.5 bg-neutral-800 text-neutral-300 hover:bg-neutral-700 disabled:opacity-50"
+          className={btnSm()}
         >
           Archive
         </button>
         <button
           disabled={busy}
           onClick={() => act("reject")}
-          className="text-xs px-2.5 py-1.5 bg-neutral-800 text-neutral-300 hover:bg-neutral-700 disabled:opacity-50"
+          className={btnSm()}
         >
           Reject
         </button>
         <button
           disabled={busy}
           onClick={() => act("delete")}
-          className="text-xs px-2.5 py-1.5 bg-red-500/15 text-red-400 hover:bg-red-500/25 disabled:opacity-50"
+          className={btnSm("danger")}
         >
           Delete
         </button>
@@ -110,17 +111,17 @@ export default function AdminQueue({ title, table, rows }) {
   if (rows.length === 0) {
     return (
       <div className="mb-8">
-        <h2 className="text-sm font-semibold text-neutral-400 mb-2">{title} (0)</h2>
-        <p className="text-xs text-neutral-600">Nothing here.</p>
+        <h2 className="mb-2 text-[11px] font-black uppercase tracking-[0.08em] text-neutral-500">{title} · 0</h2>
+        <p className={emptyBox}>Nothing here.</p>
       </div>
     );
   }
   return (
     <div className="mb-8">
-      <h2 className="text-sm font-semibold text-neutral-400 mb-2">
-        {title} ({rows.length})
+      <h2 className="mb-2 text-[11px] font-black uppercase tracking-[0.08em] text-neutral-500">
+        {title} · {rows.length}
       </h2>
-      <div className="rounded-2xl border border-neutral-800 bg-neutral-950 px-4">
+      <div className="overflow-hidden rounded-2xl border border-neutral-800 bg-white">
         {rows.map((r) => (
           <Row key={r.id} table={table} row={r} />
         ))}

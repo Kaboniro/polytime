@@ -108,10 +108,10 @@ export function TrendChart({ data, weekly }) {
       </div>
 
       <details className="mt-2 text-xs text-neutral-400">
-        <summary className="cursor-pointer">View as table</summary>
-        <div className="mt-2 max-h-64 overflow-auto rounded-xl border border-neutral-800">
+        <summary className="cursor-pointer font-extrabold hover:text-ink">View as table</summary>
+        <div className="mt-2 max-h-64 overflow-auto rounded-xl border border-neutral-800 bg-white">
           <table className="w-full border-collapse text-left">
-            <thead className="sticky top-0 border-b-2 border-neutral-50 bg-neutral-950 text-neutral-50">
+            <thead className="sticky top-0 border-b border-neutral-800 bg-neutral-900 text-[11px] uppercase tracking-[0.06em] text-neutral-500">
               <tr>
                 <th scope="col" className="px-3 py-1.5 font-semibold">{weekly ? "Week starting" : "Date"}</th>
                 <th scope="col" className="px-3 py-1.5 text-right font-semibold">Views</th>

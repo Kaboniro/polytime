@@ -99,7 +99,7 @@ export default async function SiteLayout({ children }) {
               <HexClockLogo size={32} />
               PolyTime
             </a>
-            <NavLinks items={nav} onBand />
+            <NavLinks items={nav} />
             <a
               href="/submit"
               className="rounded-full border-2 border-ink bg-go px-5 py-2.5 text-[13px] font-black uppercase tracking-[0.04em] text-ink shadow-pop-sm transition-[transform,box-shadow] hover:-translate-y-0.5 hover:shadow-pop motion-reduce:transform-none md:justify-self-end"

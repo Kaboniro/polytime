@@ -2,9 +2,9 @@
 
 import { Fragment, useState } from "react";
 import { useRouter } from "next/navigation";
+import { btnPrimary, btnSm, fieldLabel, input, panel } from "@/lib/ui";
 
-const inputClass =
-  "w-full border border-neutral-800 bg-neutral-900 px-3 py-2 text-sm text-neutral-100 placeholder:text-neutral-600 focus:outline-none focus:ring-2 focus:ring-orange-500/50 focus:border-orange-500";
+const inputClass = input;
 
 function FieldInput({ field, value, onChange, invalid }) {
   const common = {
@@ -72,8 +72,8 @@ function FieldInput({ field, value, onChange, invalid }) {
           role="switch"
           aria-checked={on}
           onClick={() => onChange({ target: { value: on ? "" : "1" } })}
-          className={`inline-flex h-7 w-12 items-center rounded-full border p-0.5 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-orange-500/60 ${
-            on ? "border-orange-500 bg-orange-500" : "border-neutral-700 bg-neutral-800"
+          className={`inline-flex h-7 w-12 items-center rounded-full border p-0.5 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink ${
+            on ? "border-go bg-go" : "border-neutral-700 bg-neutral-800"
           }`}
         >
           <span className={`h-5 w-5 rounded-full bg-white shadow transition-transform ${on ? "translate-x-5" : ""}`} />
@@ -146,13 +146,13 @@ export default function ResourceForm({ table, resource, initial, id }) {
   }
 
   return (
-    <form onSubmit={submit} noValidate className="max-w-3xl">
+    <form onSubmit={submit} noValidate className={`max-w-3xl p-5 sm:p-6 ${panel}`}>
       <div className="grid gap-4 sm:grid-cols-2">
         {resource.fields.map((f, i) => {
           const wide = f.type === "textarea" || i === 0;
           return (
             <div key={f.name} className={wide ? "sm:col-span-2" : ""}>
-              <label htmlFor={`f-${f.name}`} className="block text-sm font-medium text-neutral-300 mb-1">
+              <label htmlFor={`f-${f.name}`} className={fieldLabel}>
                 {f.label}
                 {f.required && <span className="text-orange-400"> *</span>}
               </label>
@@ -173,14 +173,11 @@ export default function ResourceForm({ table, resource, initial, id }) {
         </p>
       )}
 
-      <div className="mt-6 flex flex-wrap items-center gap-3">
-        <button
-          disabled={busy}
-          className="bg-orange-500 hover:bg-orange-400 disabled:opacity-50 text-black font-medium px-4 py-2 text-sm transition-colors"
-        >
+      <div className="mt-6 flex flex-wrap items-center gap-3 border-t border-neutral-800 pt-5">
+        <button type="submit" disabled={busy} className={btnPrimary}>
           {busy ? "Saving…" : editing ? "Save changes" : `Create ${resource.singular}`}
         </button>
-        <a href={`/admin/${table}`} className="text-sm text-neutral-400 hover:text-neutral-50">
+        <a href={`/admin/${table}`} className="text-sm font-bold text-neutral-400 hover:text-ink">
           Cancel
         </a>
         {editing && (
@@ -188,7 +185,7 @@ export default function ResourceForm({ table, resource, initial, id }) {
             type="button"
             disabled={busy}
             onClick={remove}
-            className="ml-auto text-sm px-3 py-2 bg-red-500/15 text-red-400 hover:bg-red-500/25 disabled:opacity-50"
+            className={`ml-auto h-9 px-3.5 text-[13px] ${btnSm("danger")}`}
           >
             Delete {resource.singular}
           </button>

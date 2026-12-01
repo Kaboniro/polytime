@@ -13,8 +13,9 @@ export default function LogoutClient() {
 
   return (
     <button
+      type="button"
       onClick={logout}
-      className="rounded-full border border-neutral-700 px-3 py-1.5 text-sm font-medium text-neutral-300 transition-colors hover:bg-neutral-800 hover:text-neutral-50"
+      className="rounded-full border-2 border-ink px-3.5 py-1.5 text-[13px] font-extrabold text-ink transition-colors hover:bg-ink hover:text-white"
     >
       Log out
     </button>

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { BarList } from "@/components/admin/ActivityParts";
+import { btnSm } from "@/lib/ui";
 
 // A BarList shown `perPage` rows at a time, so long lists (top pages, flows,
 // countries) don't stretch the Activity tab. Paging is local to the card: it
@@ -15,8 +16,7 @@ export default function PagedBarList({ items, perPage = 10, ...rest }) {
   const shown = items.slice(start, start + perPage);
   const max = Math.max(...items.map((i) => i.value), 1);
 
-  const btn =
-    "rounded-lg border border-neutral-700 px-2.5 py-1 text-xs text-neutral-300 transition-colors hover:bg-neutral-800 disabled:cursor-default disabled:opacity-40 disabled:hover:bg-transparent";
+  const btn = `${btnSm()} disabled:cursor-default`;
 
   return (
     <div>
