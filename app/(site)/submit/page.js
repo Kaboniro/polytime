@@ -1,10 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import HeadingInfo from "@/components/HeadingInfo";
+import PageHeader from "@/components/PageHeader";
 import SideImage from "@/components/SideImage";
 import LocationPicker from "@/components/LocationPicker";
-import { AxisGizmo } from "@/components/polytime-ui";
+import { btnPrimary, fieldHint, fieldLabel, input, panel, segment, segmented, textLink } from "@/lib/ui";
 import { EVENT_CATEGORIES, EVENT_TYPES, LINK_CATEGORIES, QUERY_KINDS } from "@/lib/constants";
 import { geographyGroups } from "@/lib/geography";
 
@@ -17,15 +17,14 @@ const TABS = [
 function Field({ label, children, hint }) {
   return (
     <label className="block">
-      <span className="block text-sm font-medium text-neutral-300 mb-1">{label}</span>
+      <span className={fieldLabel}>{label}</span>
       {children}
-      {hint && <span className="block text-xs text-neutral-500 mt-1">{hint}</span>}
+      {hint && <span className={fieldHint}>{hint}</span>}
     </label>
   );
 }
 
-const inputClass =
-  "w-full rounded-lg border border-neutral-800 bg-neutral-900 px-3 py-2 text-sm text-neutral-100 placeholder:text-neutral-600 focus:outline-none focus:ring-2 focus:ring-orange-500/50 focus:border-orange-500";
+const inputClass = input;
 
 function EventForm({ onDone }) {
   const [form, setForm] = useState({
@@ -56,14 +55,14 @@ function EventForm({ onDone }) {
   }
 
   return (
-    <form onSubmit={submit} className="space-y-4">
+    <form onSubmit={submit} className="space-y-5">
       <Field label="Title *">
         <input required className={inputClass} value={form.title} onChange={set("title")} placeholder="e.g. Blender Conference 2026" />
       </Field>
       <Field label="Description">
         <textarea className={inputClass} rows={3} value={form.description} onChange={set("description")} />
       </Field>
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Link">
           <input type="url" className={inputClass} value={form.url} onChange={set("url")} placeholder="https://" />
         </Field>
@@ -71,7 +70,7 @@ function EventForm({ onDone }) {
           <input className={inputClass} value={form.host} onChange={set("host")} placeholder="e.g. CGTrader" />
         </Field>
       </div>
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Category">
           <select className={inputClass} value={form.category} onChange={set("category")}>
             {EVENT_CATEGORIES.map((c) => (
@@ -83,7 +82,7 @@ function EventForm({ onDone }) {
           <input className={inputClass} value={form.software} onChange={set("software")} placeholder="e.g. Blender, ZBrush" />
         </Field>
       </div>
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Type">
           <select className={inputClass} value={form.event_type} onChange={set("event_type")}>
             {EVENT_TYPES.map((c) => (
@@ -109,7 +108,7 @@ function EventForm({ onDone }) {
           </select>
         </Field>
       </div>
-      <div className="grid grid-cols-3 gap-4">
+      <div className="grid gap-4 sm:grid-cols-3">
         <Field label="Start date" hint="Leave blank if not fixed">
           <input type="date" className={inputClass} value={form.start_date} onChange={set("start_date")} />
         </Field>
@@ -123,7 +122,7 @@ function EventForm({ onDone }) {
       {/* Not a <Field>: that's a <label>, and clicking a label that wraps
           several buttons would press the first one. */}
       <div>
-        <span className="block text-sm font-medium text-neutral-300 mb-1">Location</span>
+        <span className={fieldLabel}>Location</span>
         <LocationPicker value={form.location} onChange={(v) => setForm((f) => ({ ...f, location: v }))} inputClass={inputClass} />
       </div>
       <Field label="Your email (optional)" hint="Only so we can follow up if we have a question — never shown publicly.">
@@ -133,10 +132,7 @@ function EventForm({ onDone }) {
         <textarea className={inputClass} rows={2} value={form.submitter_note} onChange={set("submitter_note")} />
       </Field>
       {state.error && <p className="text-sm text-red-400">{state.error}</p>}
-      <button
-        disabled={state.loading}
-        className="rounded-lg bg-go hover:bg-go-hover disabled:opacity-50 text-ink font-medium px-4 py-2 text-sm transition-colors"
-      >
+      <button type="submit" disabled={state.loading} className={btnPrimary}>
         {state.loading ? "Submitting…" : "Submit for review"}
       </button>
     </form>
@@ -168,7 +164,7 @@ function LinkForm({ onDone }) {
   }
 
   return (
-    <form onSubmit={submit} className="space-y-4">
+    <form onSubmit={submit} className="space-y-5">
       <Field label="Title *">
         <input required className={inputClass} value={form.title} onChange={set("title")} />
       </Field>
@@ -189,10 +185,7 @@ function LinkForm({ onDone }) {
         <input type="email" className={inputClass} value={form.submitted_by} onChange={set("submitted_by")} />
       </Field>
       {state.error && <p className="text-sm text-red-400">{state.error}</p>}
-      <button
-        disabled={state.loading}
-        className="rounded-lg bg-go hover:bg-go-hover disabled:opacity-50 text-ink font-medium px-4 py-2 text-sm transition-colors"
-      >
+      <button type="submit" disabled={state.loading} className={btnPrimary}>
         {state.loading ? "Submitting…" : "Submit for review"}
       </button>
     </form>
@@ -233,7 +226,7 @@ function QueryForm({ onDone }) {
   const fieldError = (k) => state.errors[k] && <span className="block text-xs text-red-400 mt-1">{state.errors[k]}</span>;
 
   return (
-    <form onSubmit={submit} className="space-y-4" noValidate>
+    <form onSubmit={submit} className="space-y-5" noValidate>
       <Field label="What is this about? *">
         <select className={`${inputClass} ${bad("kind")}`} value={form.kind} onChange={set("kind")}>
           {QUERY_KINDS.map((k) => (
@@ -266,15 +259,20 @@ function QueryForm({ onDone }) {
         </label>
       </div>
       {state.error && <p className="text-sm text-red-400">{state.error}</p>}
-      <button
-        disabled={state.loading}
-        className="rounded-lg bg-go hover:bg-go-hover disabled:opacity-50 text-ink font-medium px-4 py-2 text-sm transition-colors"
-      >
+      <button type="submit" disabled={state.loading} className={btnPrimary}>
         {state.loading ? "Sending…" : "Send message"}
       </button>
     </form>
   );
 }
+
+const TAB_NOTE = {
+  event:
+    "Submitting your own competition, conference or challenge? Welcome. Every submission is checked against the event's own page before it's listed, so it won't go live automatically just because you're the organizer.",
+  link: "A community, tool, asset library or tutorial other 3D artists would find useful.",
+  query:
+    "For messages to us rather than content for the site: asking for something to be removed, pointing out a mistake, or asking a question. Removal requests are read by a person and acted on if valid.",
+};
 
 export default function SubmitPage() {
   const [tab, setTab] = useState("event");
@@ -282,66 +280,41 @@ export default function SubmitPage() {
 
   return (
     <div className="flex items-stretch gap-12">
-    <div className="w-full shrink-0 lg:w-3/5">
-      <div className="mb-8 flex items-start gap-3">
-        <AxisGizmo size={30} />
-        <HeadingInfo as="h1" title="Submit something" className="flex-1">
-          Tell us about an event or a link we're missing. Everything is reviewed before it appears
-          on the site — nothing is published automatically.
-          {tab === "query" && (
-            <span className="mt-3 block">
-              The Query tab is for messages to us rather than content for the site: asking for something to be
-              removed, pointing out a mistake, or asking a question. Removal requests are read by a person and
-              acted on if valid.
-            </span>
-          )}
-          {tab === "event" && (
-            <span className="mt-3 block">
-              Submitting your own competition, conference, or challenge? Welcome — every submission is
-              reviewed and checked against the event's own page before it's listed. It won't go live
-              automatically just because you're the organizer.
-            </span>
-          )}
-        </HeadingInfo>
-      </div>
+      <div className="w-full shrink-0 lg:w-3/5">
+        <PageHeader
+          title="Submit something"
+          description="Tell us about an event or a link we're missing. Everything is reviewed before it appears on the site."
+        />
 
-      {done ? (
-        <div className="rounded-2xl border border-emerald-900 bg-emerald-500/10 p-6 text-emerald-300">
-          <p className="font-medium mb-1">{tab === "query" ? "Thanks — your message has been sent." : "Thanks — it's in the review queue."}</p>
-          <p className="text-sm text-emerald-400/80 mb-4">
-            {tab === "query" ? "We'll read it and reply by email if you left one." : "We'll check it and publish it if it's a good fit."}
-          </p>
-          <button
-            onClick={() => setDone(false)}
-            className="text-sm underline hover:text-emerald-200"
-          >
-            Submit another
-          </button>
-        </div>
-      ) : (
-        <>
-          <div className="flex gap-1 mb-6 border-b border-neutral-800">
-            {TABS.map((t) => (
-              <button
-                key={t.key}
-                onClick={() => setTab(t.key)}
-                className={`px-4 py-2 text-sm font-medium border-b-2 -mb-px transition-colors ${
-                  tab === t.key
-                    ? "border-orange-500 text-neutral-50"
-                    : "border-transparent text-neutral-500 hover:text-neutral-300"
-                }`}
-              >
-                {t.label}
-              </button>
-            ))}
+        {done ? (
+          <div role="status" className="rounded-2xl border border-go border-t-4 bg-go-wash p-6 text-ink">
+            <p className="mb-1 text-lg font-black">{tab === "query" ? "Thanks, your message has been sent." : "Thanks, it's in the review queue."}</p>
+            <p className="mb-4 text-sm font-semibold">
+              {tab === "query" ? "We'll read it and reply by email if you left one." : "We'll check it and publish it if it's a good fit."}
+            </p>
+            <button type="button" onClick={() => setDone(false)} className={textLink}>
+              Submit another
+            </button>
           </div>
-          {tab === "event" && <EventForm onDone={() => setDone(true)} />}
-          {tab === "link" && <LinkForm onDone={() => setDone(true)} />}
-          {tab === "query" && <QueryForm onDone={() => setDone(true)} />}
-        </>
-      )}
-    </div>
-    <SideImage src="/images/emma-candy1.jpg" position="30% 50%" />
+        ) : (
+          <>
+            <div className={`mb-3 ${segmented}`} role="group" aria-label="What are you sending?">
+              {TABS.map((t) => (
+                <button key={t.key} type="button" aria-pressed={tab === t.key} onClick={() => setTab(t.key)} className={segment(tab === t.key)}>
+                  {t.label}
+                </button>
+              ))}
+            </div>
+            <p className="mb-5 max-w-[70ch] text-sm text-neutral-400">{TAB_NOTE[tab]}</p>
+            <div className={`${panel} p-5 sm:p-6`}>
+              {tab === "event" && <EventForm onDone={() => setDone(true)} />}
+              {tab === "link" && <LinkForm onDone={() => setDone(true)} />}
+              {tab === "query" && <QueryForm onDone={() => setDone(true)} />}
+            </div>
+          </>
+        )}
+      </div>
+      <SideImage src="/images/emma-candy1.jpg" position="30% 50%" />
     </div>
   );
 }

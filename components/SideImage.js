@@ -28,11 +28,12 @@ export default function SideImage({ src, position = "30% 50%", cutout = false })
       // A square panel pinned near the top (it stays in view while the text
       // beside it scrolls), so the square photos always show whole: never
       // cropped top and bottom on short pages, never zoomed in on long ones.
-      className="relative hidden aspect-square min-w-0 flex-1 self-start lg:sticky lg:top-24 lg:block"
+      className="relative hidden aspect-square min-w-0 flex-1 self-start lg:sticky lg:top-8 lg:block"
       aria-hidden="true"
-      // Bleeds past the page's max-width container (1760px, see the layouts) to
+      // Bleeds past the page's max-width container (1360px with 2rem padding,
+      // see app/(site)/layout.js) to
       // the window's right edge.
-      style={{ marginRight: "calc(-1 * max(1.5rem, (100vw - 1760px) / 2 + 1.5rem))" }}
+      style={{ marginRight: "calc(-1 * max(2rem, (100vw - 1360px) / 2 + 2rem))" }}
     >
       <img
         src={src}

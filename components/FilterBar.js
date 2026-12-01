@@ -3,9 +3,9 @@
 import { useId, useOptimistic, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import GeoIcon from "@/components/GeoIcon";
+import { input } from "@/lib/ui";
 
-const selectClass =
-  " border border-neutral-800 bg-neutral-900 px-3 py-2 text-sm text-neutral-100 focus:outline-none focus:ring-2 focus:ring-orange-500/50 focus:border-orange-500 disabled:opacity-50";
+const selectClass = `${input} font-semibold disabled:opacity-50`;
 
 // How many choices a checkbox list shows before "Show all".
 const SHORT_LIST = 6;
@@ -62,14 +62,14 @@ export default function FilterBar({ basePath, filters, vertical = false, keep = 
 
   if (vertical) {
     return (
-      <div className="flex flex-col gap-5">
+      <div className="flex flex-col divide-y divide-neutral-800 [&>*]:py-3.5 [&>*:first-child]:pt-0 [&>*:last-child]:pb-0">
         {filters.map((f) =>
           f.kind === "checkbox" ? (
             <CheckboxGroup key={f.name} f={f} chosen={selected[f.name]} onToggle={(v) => toggle(f.name, v)} onClear={() => change(f.name, [])} />
           ) : f.kind === "radio" ? (
             <fieldset key={f.name}>
-              <legend className="mb-2 text-xs font-semibold text-neutral-500">{f.label}</legend>
-              <div className="flex flex-col gap-1.5">
+              <legend className="float-left mb-2 w-full text-[13px] font-extrabold text-ink">{f.label}</legend>
+              <div className="clear-both flex flex-col gap-0.5">
                 {[{ value: "all", label: f.allLabel }, ...f.options].map((o) => (
                   <label key={o.value} className={choiceClass}>
                     <input
@@ -87,7 +87,7 @@ export default function FilterBar({ basePath, filters, vertical = false, keep = 
             </fieldset>
           ) : (
             <label key={f.name} className="block">
-              <span className="mb-1 block text-xs font-semibold text-neutral-500">{f.label}</span>
+              <span className="mb-1 block text-[13px] font-extrabold text-ink">{f.label}</span>
               <select
                 className={`${selectClass} w-full`}
                 value={selected[f.name]}
@@ -105,7 +105,7 @@ export default function FilterBar({ basePath, filters, vertical = false, keep = 
           )
         )}
         {anyActive && (
-          <a href={basePath} className="mt-1 text-sm font-medium text-orange-400 hover:underline">
+          <a href={basePath} className="text-sm font-extrabold text-orange-400 hover:underline">
             Clear all filters ({activeCount})
           </a>
         )}
@@ -142,7 +142,9 @@ export default function FilterBar({ basePath, filters, vertical = false, keep = 
   );
 }
 
-const choiceClass = "flex cursor-pointer items-center gap-2.5 text-sm text-neutral-200 hover:text-neutral-50";
+// A-style rows: a soft hover wash, and the sea-green wash once ticked.
+const choiceClass =
+  "flex cursor-pointer items-center gap-2.5 rounded-lg px-2 py-1.5 text-[13px] font-semibold text-neutral-200 hover:bg-neutral-800/60 has-checked:bg-go-wash has-checked:text-ink";
 
 // A checkbox list that shows the first few choices and a "Show all" link.
 // It opens already expanded when a ticked choice would otherwise be hidden.
@@ -155,7 +157,7 @@ function CheckboxGroup({ f, chosen, onToggle, onClear }) {
   return (
     <fieldset>
       <div className="mb-2 flex items-baseline justify-between gap-2">
-        <legend className="text-xs font-semibold text-neutral-500">{f.label}</legend>
+        <legend className="text-[13px] font-extrabold text-ink">{f.label}</legend>
         {chosen.length > 0 && (
           <button type="button" onClick={onClear} className="text-xs text-orange-400 hover:underline">
             Clear
@@ -165,7 +167,7 @@ function CheckboxGroup({ f, chosen, onToggle, onClear }) {
       {f.options.length === 0 ? (
         <p className="text-sm text-neutral-500">None yet</p>
       ) : (
-        <div className="flex flex-col gap-1.5">
+        <div className="clear-both flex flex-col gap-0.5">
           {shown.map((o) => (
             <label key={o.value} className={choiceClass}>
               <input

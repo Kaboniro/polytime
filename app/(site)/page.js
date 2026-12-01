@@ -1,16 +1,19 @@
+import { startOfDay } from "date-fns";
 import EventTable from "@/components/EventTable";
-import { GridSection } from "@/components/EventGrid";
 import JsonLd from "@/components/JsonLd";
 import { eventJsonLd } from "@/lib/seo";
-import { SITE_DESCRIPTION, SITE_NAME } from "@/lib/site";
+import { SITE_DESCRIPTION, SITE_NAME, absoluteUrl } from "@/lib/site";
 import FilterBar from "@/components/FilterBar";
 import Pagination from "@/components/Pagination";
 import { EmptyState } from "@/components/polytime-ui";
 import { DATED_EVENT_TYPES, EVENT_CATEGORIES, EVENT_TYPES, TYPE_FILTER_OPTIONS, labelFor } from "@/lib/constants";
 import { getApprovedEvents } from "@/lib/queries";
+import { eventCalendarLinks } from "@/lib/calendarLinks";
+import { daysUntil, eventStatus } from "@/lib/eventStatus";
 import { fmtDate, fmtDateRange } from "@/lib/dates";
 import {
   DATE_OPTIONS,
+  effectiveEnd,
   eventPhase,
   geographyFilterOptions,
   hasEnded,
@@ -37,32 +40,38 @@ const VIEWS = [
   { key: "rolling", label: "Rolling", marker: "bg-cerulean", note: "Recurring: a new round every week, month or season." },
 ];
 
-// Shape a DB row into exactly what the tables need. This runs on the server on
+// Shape a DB row into exactly what the table needs. This runs on the server on
 // purpose: EventTable is a client component, so anything passed to it is sent
 // to the browser, and event rows carry submitter emails and notes that must
 // never leave the server.
-function toTableRow(e) {
+function toTableRow(e, today) {
+  const phase = eventPhase(e);
   const range = fmtDateRange(e.start_date, e.end_date);
+  const end = effectiveEnd(e);
   return {
     id: e.id,
     href: `/events/${e.id}`,
     type: e.event_type,
     title: e.title,
     dates: range || TYPE_SHORT[e.event_type] || "TBA",
-    datesFixed: Boolean(range),
     start: fmtDate(e.start_date),
     end: fmtDate(e.end_date),
     deadline: fmtDate(e.submission_deadline),
+    deadlineDays: daysUntil(e.submission_deadline, today),
     category: labelFor(EVENT_CATEGORIES, e.category),
     software: e.software,
-    geo: geographyIconInfo(e.geography),
+    geo: e.geography ? geographyIconInfo(e.geography) : null,
     geoLabel: geographyLabel(e.geography),
     host: e.host,
-    typeLabel: labelFor(EVENT_TYPES, e.event_type),
+    // The short filter labels ("One-off", "Conference") fit under a title;
+    // the long EVENT_TYPES labels are for forms.
+    typeLabel: labelFor(TYPE_FILTER_OPTIONS, e.event_type) || labelFor(EVENT_TYPES, e.event_type),
     location: e.location,
     description: e.description,
     url: e.url,
-    phase: eventPhase(e),
+    phase,
+    status: eventStatus(e, today),
+    ...eventCalendarLinks(e, end, absoluteUrl(`/events/${e.id}`)),
   };
 }
 
@@ -81,6 +90,7 @@ export async function generateMetadata({ searchParams }) {
 
 export default async function HomePage({ searchParams }) {
   const sp = await searchParams;
+  const today = startOfDay(new Date());
 
   // Filter in JS rather than SQL: the dataset is small, and the software
   // options need every approved event anyway.
@@ -111,16 +121,16 @@ export default async function HomePage({ searchParams }) {
   // The query returns start_date ascending (undated last), so each group stays
   // soonest-first. Dated order: running (most time-sensitive), upcoming, then
   // archived (most recently ended first).
-  const rows = matching.map(toTableRow);
+  const rows = matching.map((e) => toTableRow(e, today));
   const dated = rows.filter((r) => DATED_EVENT_TYPES.includes(r.type));
   const running = dated.filter((r) => r.phase === "running");
   const upcoming = dated.filter((r) => r.phase === "upcoming");
   const archived = dated.filter((r) => r.phase === "archived").reverse();
-  const mainRows = [...running, ...upcoming, ...archived];
-  const ongoing = rows.filter((r) => r.type === "ongoing");
-  const rolling = rows.filter((r) => r.type === "rolling");
-
-  const byView = { dated: mainRows, ongoing, rolling };
+  const byView = {
+    dated: [...running, ...upcoming, ...archived],
+    ongoing: rows.filter((r) => r.type === "ongoing"),
+    rolling: rows.filter((r) => r.type === "rolling"),
+  };
 
   // ?view= picks the tab. Without one, open the first tab that has anything,
   // so a filter like Type: Rolling doesn't land on an empty Dated tab.
@@ -151,7 +161,7 @@ export default async function HomePage({ searchParams }) {
 
   // Event markup for events that are live or coming up, on the unfiltered first page only.
   const structured =
-    !pageQuery.category && !pageQuery.type && !pageQuery.geography && !pageQuery.software && !pageQuery.date && page === 1
+    Object.keys(pageQuery).length === 0 && page === 1
       ? matching
           .filter((e) => ["running", "upcoming"].includes(eventPhase(e)) && e.start_date)
           .slice(0, 30)
@@ -159,29 +169,25 @@ export default async function HomePage({ searchParams }) {
       : [];
 
   const filters = [
+    { name: "date", label: "Date", kind: "radio", allLabel: "Current & upcoming", options: DATE_OPTIONS, value: date },
     { name: "category", label: "Category", kind: "checkbox", options: EVENT_CATEGORIES, value: category },
-    { name: "type", label: "Type", allLabel: "All types", options: TYPE_FILTER_OPTIONS, value: type },
+    { name: "type", label: "Type", kind: "radio", allLabel: "All types", options: TYPE_FILTER_OPTIONS, value: type },
     { name: "geography", label: "Where", allLabel: "Anywhere", options: geoOpts, value: geography },
     { name: "software", label: "Software", kind: "checkbox", options: softwareOpts, value: software },
-    { name: "date", label: "Date", kind: "radio", allLabel: "Current & upcoming", options: DATE_OPTIONS, value: date },
   ];
   const activeFilters = filters.filter((f) => (Array.isArray(f.value) ? f.value.length > 0 : f.value !== "all")).length;
 
-  // The Timeline is shown at 90% on laptop and desktop screens (lg and up) so
-  // more of the table fits at once; CSS zoom reflows it like browser zoom.
-  // Phones stay at 100%, where a smaller zoom would make the text too small to read.
-  // The text is a step heavier there too, so it stays crisp when scaled down.
   return (
-    <div className="lg:font-medium lg:[zoom:0.9]">
+    <div>
       <JsonLd data={structured} />
 
-      {/* Filters: a sticky sidebar from xl up (where it fits beside the table),
-          folded into a "Filters" button above the list on smaller screens. */}
-      <details className="mb-6 rounded-2xl border border-neutral-800 xl:hidden">
-        <summary className="flex cursor-pointer list-none items-center justify-between px-4 py-3 text-sm font-semibold text-neutral-50">
+      {/* Filters: a sticky side panel from xl up (where it fits beside the
+          table), folded into a "Filters" button above the list on smaller screens. */}
+      <details className="mb-5 rounded-2xl border border-neutral-800 bg-neutral-900 xl:hidden">
+        <summary className="flex cursor-pointer list-none items-center justify-between px-4 py-3 text-xs font-black uppercase tracking-[0.08em] text-ink [&::-webkit-details-marker]:hidden">
           <span>
             Filters
-            {activeFilters > 0 && <span className="ml-2 font-normal text-neutral-500">{activeFilters} on</span>}
+            {activeFilters > 0 && <span className="ml-2 normal-case tracking-normal text-neutral-500">{activeFilters} on</span>}
           </span>
           <span aria-hidden="true" className="text-neutral-500">▾</span>
         </summary>
@@ -190,70 +196,77 @@ export default async function HomePage({ searchParams }) {
         </div>
       </details>
 
-      <div className="xl:grid xl:grid-cols-[250px_minmax(0,1fr)] xl:gap-8">
-        <aside className="hidden xl:block">
-          <div className="sticky top-24 rounded-2xl border border-neutral-800 bg-neutral-900/50 p-5">
-            <h2 className="mb-4 text-sm font-semibold text-neutral-50">Filters</h2>
-            <FilterBar basePath="/" filters={filters} keep={keep} vertical />
+      <div className="xl:grid xl:grid-cols-[264px_minmax(0,1fr)] xl:gap-6">
+        <aside aria-label="Filters" className="hidden xl:block">
+          <div className="sticky top-6 max-h-[calc(100vh-3rem)] overflow-y-auto rounded-2xl border border-neutral-800 bg-neutral-900">
+            <div className="flex items-center justify-between border-b border-neutral-800 px-4 py-3">
+              <h2 className="text-xs font-black uppercase tracking-[0.08em] text-ink">Filters</h2>
+              {activeFilters > 0 && (
+                <a href="/" className="text-xs font-extrabold text-orange-400 hover:underline">
+                  Reset
+                </a>
+              )}
+            </div>
+            <div className="p-4">
+              <FilterBar basePath="/" filters={filters} keep={keep} vertical />
+            </div>
           </div>
         </aside>
 
         <div className="min-w-0">
+          <div className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-3 border-b border-neutral-800 pb-4">
+            <h1 className="text-2xl font-black tracking-tight text-ink">Events</h1>
+            {/* Plain links, not client-side tabs: each tab is a real URL that
+                keeps the current filters and can be shared or bookmarked. */}
+            <nav aria-label="Event kinds" className="flex gap-0.5 rounded-xl border border-neutral-800 bg-neutral-900 p-[3px]">
+              {VIEWS.map((v) => {
+                const active = v.key === view;
+                return (
+                  <a
+                    key={v.key}
+                    href={viewHref(v.key)}
+                    aria-current={active ? "page" : undefined}
+                    className={`flex items-center gap-2 rounded-[9px] px-3 py-1.5 text-[13px] transition-colors ${
+                      active ? "bg-white font-extrabold text-ink shadow-sm" : "font-semibold text-neutral-300 hover:text-ink"
+                    }`}
+                  >
+                    <span className={`h-2.5 w-2.5 rounded-[2px] ${v.marker}`} aria-hidden="true" />
+                    {v.label}
+                    <span className="text-xs font-bold tabular-nums text-neutral-500">{byView[v.key].length}</span>
+                  </a>
+                );
+              })}
+            </nav>
+            {viewInfo.note && <p className="text-xs font-semibold text-neutral-500">{viewInfo.note}</p>}
+          </div>
 
-      {rows.length === 0 ? (
-        <EmptyState>
-          {everything.length === 0 ? (
-            <>
-              Nothing approved here yet.{" "}
-              <a href="/submit" className="text-orange-400 hover:underline">
-                Be the first to submit one.
-              </a>
-            </>
-          ) : (
-            <>
-              No events match these filters.{" "}
-              <a href="/" className="text-orange-400 hover:underline">
-                Clear filters
-              </a>
-            </>
-          )}
-        </EmptyState>
-      ) : (
-        <GridSection as="h1" title="Events" count={rows.length} marker={viewInfo.marker}>
-          {/* Plain links, not client-side tabs: each tab is a real URL that
-              keeps the current filters and can be shared or bookmarked. */}
-          <nav aria-label="Event kinds" className="mb-4 flex flex-wrap gap-1 border-b border-neutral-800">
-            {VIEWS.map((v) => {
-              const active = v.key === view;
-              return (
-                <a
-                  key={v.key}
-                  href={viewHref(v.key)}
-                  aria-current={active ? "page" : undefined}
-                  className={`-mb-px flex items-center gap-2 border-b-2 px-4 py-2.5 text-sm transition-colors ${
-                    active
-                      ? "border-neutral-50 font-bold text-neutral-50"
-                      : "border-transparent font-medium text-neutral-400 hover:border-neutral-700 hover:text-neutral-50"
-                  }`}
-                >
-                  <span className={`h-2.5 w-2.5 rounded-[2px] ${v.marker}`} aria-hidden="true" />
-                  {v.label}
-                  <span className="text-xs font-normal text-neutral-500">{byView[v.key].length}</span>
-                </a>
-              );
-            })}
-          </nav>
-          {viewInfo.note && <p className="mb-3 text-xs text-neutral-500">{viewInfo.note}</p>}
-          {viewRows.length === 0 ? (
+          {rows.length === 0 ? (
+            <EmptyState>
+              {everything.length === 0 ? (
+                <>
+                  Nothing approved here yet.{" "}
+                  <a href="/submit" className="text-orange-400 hover:underline">
+                    Be the first to submit one.
+                  </a>
+                </>
+              ) : (
+                <>
+                  No events match these filters.{" "}
+                  <a href="/" className="text-orange-400 hover:underline">
+                    Clear filters
+                  </a>
+                </>
+              )}
+            </EmptyState>
+          ) : viewRows.length === 0 ? (
             <EmptyState>No {viewInfo.label.toLowerCase()} events match these filters.</EmptyState>
           ) : (
             <>
-              <EventTable rows={pageRows} />
+              {/* key: a new page of rows starts with its first row selected. */}
+              <EventTable key={`${view}-${page}`} rows={pageRows} />
               <Pagination page={page} totalPages={totalPages} basePath="/" query={{ ...pageQuery, ...keep }} />
             </>
           )}
-        </GridSection>
-      )}
         </div>
       </div>
     </div>

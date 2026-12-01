@@ -81,22 +81,22 @@ export default function TimelineSpotlight({ items }) {
         aria-modal="true"
         aria-labelledby="spotlight-title"
         onClick={(e) => e.stopPropagation()}
-        className="flex w-full max-w-md flex-col overflow-hidden rounded-2xl border border-neutral-800 bg-neutral-950 shadow-[6px_6px_0_var(--color-neutral-100)] animate-[gantt-grow_280ms_ease-out_both] motion-reduce:animate-none"
+        className="flex w-full max-w-md flex-col overflow-hidden rounded-2xl border border-neutral-800 bg-white shadow-2xl animate-[gantt-grow_280ms_ease-out_both] motion-reduce:animate-none"
         style={{ transformOrigin: "center" }}
       >
         <div className="flex items-start justify-between gap-3 px-5 py-4" style={{ backgroundColor: color.bg, color: color.fg }}>
           <div className="min-w-0">
-            <p id="spotlight-title" className="text-xs font-bold uppercase tracking-wide">
+            <p id="spotlight-title" className="text-[11px] font-black uppercase tracking-[0.08em]">
               On the calendar
             </p>
-            <p className="text-sm font-medium">What&apos;s new on the timeline</p>
+            <p className="text-base font-black">What&apos;s new on the timeline</p>
           </div>
           <button
             ref={closeBtnRef}
             type="button"
             onClick={() => setOpen(false)}
             aria-label="Close"
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-current/20 transition-colors hover:bg-black/10"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-current/30 transition-colors hover:bg-black/10"
           >
             ✕
           </button>
@@ -110,10 +110,13 @@ export default function TimelineSpotlight({ items }) {
               onClick={() => setOpen(false)}
               className="flex flex-col gap-1 rounded-xl p-4 text-left transition-colors hover:bg-neutral-900"
             >
-              <span className="text-xs font-semibold uppercase tracking-wide" style={{ color: color.bg }}>
+              {/* The accent is a dot, not the text colour: apricot or sea-green
+                  text on white would be unreadable. */}
+              <span className="flex items-center gap-1.5 text-[11px] font-black uppercase tracking-[0.08em] text-neutral-400">
+                <span className="h-2 w-2 rounded-full" style={{ backgroundColor: color.bg }} aria-hidden="true" />
                 {KIND_LABEL[it.kind]}
               </span>
-              <span className="font-semibold text-neutral-50">{it.title}</span>
+              <span className="font-extrabold text-ink">{it.title}</span>
               <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-neutral-400">
                 {it.meta && <span>{it.meta}</span>}
                 {it.category && <span>{it.category}</span>}

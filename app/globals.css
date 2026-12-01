@@ -144,6 +144,13 @@
   --color-foreground: var(--foreground);
   --font-sans: var(--font-sans-ui);
   --font-mono: var(--font-geist-mono);
+
+  /* "Render Queue" look (the 2026-12 overhaul): bold elements get a 2px ink
+     outline plus a hard, unblurred offset shadow in the same ink, like a
+     printed sticker. shadow-pop for cards and panels, shadow-pop-sm for
+     buttons and chips. Colours are the palette's own ink, nothing new. */
+  --shadow-pop: 5px 5px 0 var(--color-ink);
+  --shadow-pop-sm: 3px 3px 0 var(--color-ink);
 }
 
 body {
@@ -215,15 +222,5 @@ textarea {
 @keyframes pt-spin {
   to {
     transform: rotate(360deg);
-  }
-}
-
-/* NavLinks: the hand-drawn loop around the current tab draws itself in. */
-@keyframes scribble-draw {
-  from {
-    stroke-dashoffset: 1;
-  }
-  to {
-    stroke-dashoffset: 0;
   }
 }

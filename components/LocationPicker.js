@@ -73,8 +73,8 @@ export default function LocationPicker({ value, onChange, inputClass }) {
   }
 
   const modeBtn = (on) =>
-    `rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${
-      on ? "bg-neutral-50 text-neutral-950" : "border border-neutral-800 text-neutral-300 hover:bg-neutral-900"
+    `rounded-xl border px-3 py-1.5 text-[13px] transition-colors ${
+      on ? "border-ink bg-go-wash font-extrabold text-ink" : "border-neutral-700 bg-white font-semibold text-neutral-300 hover:border-ink hover:text-ink"
     }`;
 
   return (
@@ -118,7 +118,7 @@ export default function LocationPicker({ value, onChange, inputClass }) {
             <ul
               id={listId}
               role="listbox"
-              className="absolute z-20 mt-1 max-h-64 w-full overflow-auto rounded-lg border border-neutral-800 bg-neutral-950 py-1 shadow-[4px_4px_0_var(--color-neutral-50)]"
+              className="absolute z-20 mt-1 max-h-64 w-full overflow-auto rounded-xl border border-neutral-700 bg-white py-1 shadow-xl"
             >
               {places.map((p, i) => (
                 <li
@@ -131,7 +131,7 @@ export default function LocationPicker({ value, onChange, inputClass }) {
                     choose(p);
                   }}
                   onMouseEnter={() => setActive(i)}
-                  className={`cursor-pointer px-3 py-2 text-sm ${i === active ? "bg-neutral-900" : ""}`}
+                  className={`cursor-pointer px-3 py-2 text-sm ${i === active ? "bg-go-wash" : ""}`}
                 >
                   <span className="text-neutral-50">{p.label}</span>
                   {p.hint && <span className="ml-2 text-xs text-neutral-500">{p.hint}</span>}

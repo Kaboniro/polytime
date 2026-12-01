@@ -20,7 +20,7 @@ export default function Pagination({ page, totalPages, basePath, query = {}, onC
   }
 
   const itemClass = (disabled) =>
-    `px-3 py-1.5 text-sm border border-neutral-700 text-neutral-300 hover:bg-neutral-800 ${
+    `inline-flex h-9 items-center rounded-xl border border-neutral-700 bg-white px-3.5 text-[13px] font-extrabold text-neutral-200 transition-colors hover:border-ink hover:text-ink ${
       disabled ? "pointer-events-none opacity-40" : ""
     }`;
 
@@ -44,7 +44,7 @@ export default function Pagination({ page, totalPages, basePath, query = {}, onC
       <Item targetPage={page - 1} disabled={page <= 1}>
         ‹ Prev
       </Item>
-      <span className="px-2 text-sm text-neutral-500">
+      <span className="px-2 text-[13px] font-bold tabular-nums text-neutral-500">
         Page {page} of {totalPages}
       </span>
       <Item targetPage={page + 1} disabled={page >= totalPages}>

@@ -56,7 +56,6 @@ const NAV = [
   { href: "/timeline", label: "Calendar" },
   { href: "/links", label: "Links" },
   { href: "/about", label: "About" },
-  { href: "/submit", label: "Submit" },
 ];
 
 // This is a separate root layout from app/(admin)/layout.js — a Next.js
@@ -90,30 +89,37 @@ export default async function SiteLayout({ children }) {
   return (
     <html lang="en" className={nunito.variable}>
       <body className="flex min-h-screen flex-col bg-neutral-950 text-neutral-100 antialiased">
-        <header className="sticky top-0 z-30 bg-band text-ink">
-          {/* Logo | tabs | empty column: the equal side columns keep the tabs
-              centered on the page, not just in the space left after the logo.
-              On phones the logo sits above the tabs, both centered. */}
-          <div className="mx-auto flex max-w-[1760px] flex-col items-center gap-y-1 px-4 py-2 sm:px-6 md:grid md:min-h-16 md:grid-cols-[1fr_auto_1fr] md:gap-x-4">
-            <a href="/" className="flex items-center gap-2 font-semibold text-base tracking-tight md:justify-self-start">
-              <HexClockLogo size={28} />
+        <header className="bg-band text-ink">
+          {/* Logo | tabs | Submit: the equal side columns keep the tabs
+              centered on the page, not just in the space left between.
+              On phones the three stack, all centered. Not sticky: on the
+              Timeline the filter strip is what stays pinned instead. */}
+          <div className="mx-auto flex max-w-[1360px] flex-col items-center gap-3 px-4 py-4 sm:px-8 md:grid md:grid-cols-[1fr_auto_1fr] md:gap-x-4">
+            <a href="/" className="flex items-center gap-2.5 text-2xl font-black tracking-tight md:justify-self-start">
+              <HexClockLogo size={32} />
               PolyTime
             </a>
-            <div className="flex justify-center">
-              <NavLinks items={nav} onBand />
-            </div>
-            <div className="hidden md:block" aria-hidden="true" />
+            <NavLinks items={nav} onBand />
+            <a
+              href="/submit"
+              className="rounded-full border-2 border-ink bg-go px-5 py-2.5 text-[13px] font-black uppercase tracking-[0.04em] text-ink shadow-pop-sm transition-[transform,box-shadow] hover:-translate-y-0.5 hover:shadow-pop motion-reduce:transform-none md:justify-self-end"
+            >
+              + Submit event
+            </a>
           </div>
         </header>
-        <main className="mx-auto w-full max-w-[1760px] flex-1 px-4 sm:px-6 py-8">{children}</main>
-        <footer className="mt-16 bg-cerulean text-white">
-          <div className="mx-auto w-full max-w-[1760px] px-4 py-8 text-xs sm:px-6">
-          PolyTime is community-curated.{" "}
-          <a href="/submit" className="underline decoration-white/50 hover:decoration-white">Know one we're missing?</a>{" "}
-          · <a href="/about" className="underline decoration-white/50 hover:decoration-white">About</a>{" "}
-          · <a href="/privacy" className="underline decoration-white/50 hover:decoration-white">Privacy & data</a>{" "}
-          · <a href="/terms" className="underline decoration-white/50 hover:decoration-white">Terms</a>{" "}
-          · <CookiePrefsLink className="underline decoration-white/50 hover:decoration-white" />
+        <main className="mx-auto w-full max-w-[1360px] flex-1 px-4 pt-8 pb-16 sm:px-8">{children}</main>
+        <footer className="bg-cerulean text-white">
+          <div className="mx-auto flex w-full max-w-[1360px] flex-wrap items-center gap-x-6 gap-y-2 px-4 py-7 text-sm font-bold sm:px-8">
+            <span>
+              PolyTime is community-curated.{" "}
+              <a href="/submit" className="underline decoration-white/50 hover:decoration-white">Know one we're missing?</a>
+            </span>
+            <span className="flex-1" aria-hidden="true" />
+            <a href="/about" className="hover:underline">About</a>
+            <a href="/privacy" className="hover:underline">Privacy & data</a>
+            <a href="/terms" className="hover:underline">Terms</a>
+            <CookiePrefsLink className="hover:underline" />
           </div>
         </footer>
         <CookieConsent />

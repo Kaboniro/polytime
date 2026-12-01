@@ -1,5 +1,7 @@
 import { getContactEmail, mailto } from "@/lib/contact";
+import PageHeader from "@/components/PageHeader";
 import SideImage from "@/components/SideImage";
+import { panel, textLink } from "@/lib/ui";
 
 export const dynamic = "force-dynamic";
 
@@ -10,16 +12,19 @@ export const metadata = {
   alternates: { canonical: "/about" },
 };
 
+// Each section is a panel row: an uppercase label column beside the text on
+// wide screens, stacked on phones — the same label/value rhythm as the
+// Timeline's details panel.
 function Section({ title, children }) {
   return (
-    <section className="mb-8">
-      <h2 className="mb-2 text-lg font-semibold text-neutral-50">{title}</h2>
+    <section className="grid gap-x-8 gap-y-2 border-b border-neutral-800 py-6 first:pt-0 last:border-b-0 last:pb-0 sm:grid-cols-[180px_minmax(0,1fr)]">
+      <h2 className="text-[13px] font-black uppercase tracking-[0.06em] text-ink">{title}</h2>
       <div className="space-y-3 leading-relaxed text-neutral-300">{children}</div>
     </section>
   );
 }
 
-const link = "text-orange-400 hover:underline";
+const link = textLink;
 
 // Plain facts about how the site works, so visitors (and the services that
 // rate new sites) can see who's behind it and how listings are chosen. Keep
@@ -30,8 +35,9 @@ export default function AboutPage() {
 
   return (
     <div className="flex items-stretch gap-12">
-    <div className="w-full max-w-2xl shrink-0">
-      <h1 className="mb-6 text-3xl font-bold tracking-tight text-neutral-50">About PolyTime</h1>
+    <div className="w-full max-w-3xl shrink-0">
+      <PageHeader title="About PolyTime" description="A free, independent, hand-curated calendar of 3D art events." />
+      <div className={`${panel} p-6`}>
 
       <Section title="What PolyTime is">
         <p>
@@ -89,6 +95,7 @@ export default function AboutPage() {
           it on the <a href="/terms" className={link}>Terms of use</a> page.
         </p>
       </Section>
+      </div>
     </div>
     <SideImage src="/images/building1.jpg" position="50% 50%" />
     </div>

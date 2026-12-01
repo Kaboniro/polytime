@@ -18,6 +18,7 @@ import {
 } from "date-fns";
 import GeoIcon from "@/components/GeoIcon";
 import { EmptyState } from "@/components/polytime-ui";
+import { btnIcon, btnPrimary, btnSecondary, eyebrow, pill as pillBase, segment, segmented } from "@/lib/ui";
 
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const DATE_ROW_H = 22; // px, space reserved for the date-number line at the top of each day cell
@@ -107,9 +108,7 @@ function layoutWeek(weekStart, weekEnd, rows) {
   return { segs: [...thru, ...segs], height: thruH + laneEnds.length * (LANE_H + LANE_GAP) };
 }
 
-// Soft "Live now" pill, the same one the home page table uses.
-const gcalBtn =
-  "inline-flex items-center gap-1.5 rounded-full border border-neutral-700 px-4 py-2 font-semibold text-neutral-100 transition-colors hover:bg-neutral-800";
+const gcalBtn = btnSecondary;
 
 // A small calendar-with-plus icon for the "Add to Google Calendar" buttons.
 function CalendarPlus() {
@@ -121,10 +120,11 @@ function CalendarPlus() {
   );
 }
 
+// The same "Live" status pill the Timeline table uses.
 function LiveNow() {
   return (
-    <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-emerald-500/15 px-2 py-0.5 text-xs font-semibold text-emerald-400">
-      <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" aria-hidden="true" />
+    <span className={`${pillBase} bg-go-wash`}>
+      <span className="h-1.5 w-1.5 rounded-full bg-go" aria-hidden="true" />
       Live now
     </span>
   );
@@ -161,8 +161,8 @@ function MonthList({ rows, monthStart, monthEnd, onOpen }) {
     <div className="flex flex-col gap-6">
       {groups.map((g) => (
         <section key={g.key}>
-          <h3 className="mb-2 text-sm font-semibold text-neutral-400">{g.label}</h3>
-          <ul className="overflow-hidden rounded-2xl border border-neutral-800">
+          <h3 className={`mb-2 ${eyebrow}`}>{g.label}</h3>
+          <ul className="overflow-hidden rounded-2xl border border-neutral-800 bg-white">
             {g.rows.map((r, i) => {
               const deadlineSoon = r.deadline && parseISO(r.deadline) >= monthStart && parseISO(r.deadline) <= monthEnd;
               return (
@@ -178,7 +178,7 @@ function MonthList({ rows, monthStart, monthEnd, onOpen }) {
                       aria-hidden="true"
                     />
                     <span className="flex min-w-0 flex-1 flex-col gap-1">
-                      <span className="font-medium text-neutral-50">{r.title}</span>
+                      <span className="font-extrabold text-ink">{r.title}</span>
                       <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-neutral-400">
                         <span>{rangeLabel(r)}</span>
                         {r.deadlineLabel && (
@@ -205,8 +205,6 @@ function MonthList({ rows, monthStart, monthEnd, onOpen }) {
   );
 }
 
-const pill = (on) =>
-  `rounded-md px-3 py-1 text-sm transition-colors ${on ? "bg-neutral-50 font-medium text-neutral-950" : "text-neutral-300 hover:bg-neutral-800"}`;
 
 export default function GanttChart({ rows }) {
   const [currentMonth, setCurrentMonth] = useState(() => startOfMonth(new Date()));
@@ -262,20 +260,33 @@ export default function GanttChart({ rows }) {
   return (
     <div>
       <div className="min-w-0">
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-3xl font-bold tracking-tight text-neutral-50">{format(currentMonth, "MMMM yyyy")}</h2>
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-neutral-800 pb-4">
+          <div className="flex items-center gap-2">
+            <button type="button" onClick={() => setCurrentMonth((m) => subMonths(m, 1))} aria-label="Previous month" className={btnIcon}>
+              ‹
+            </button>
+            <h2 className="min-w-[11ch] text-center text-2xl font-black tracking-tight text-ink" aria-live="polite">
+              {format(currentMonth, "MMMM yyyy")}
+            </h2>
+            <button type="button" onClick={() => setCurrentMonth((m) => addMonths(m, 1))} aria-label="Next month" className={btnIcon}>
+              ›
+            </button>
+            <button type="button" onClick={() => setCurrentMonth(startOfMonth(new Date()))} className={btnSecondary}>
+              Today
+            </button>
+          </div>
           <div className="flex flex-wrap items-center gap-2">
-            <div className="flex rounded-lg border border-neutral-700 p-0.5" role="group" aria-label="View">
+            <div className={segmented} role="group" aria-label="View">
               {[
                 ["month", "Month"],
                 ["list", "List"],
               ].map(([key, label]) => (
-                <button key={key} type="button" aria-pressed={view === key} onClick={() => setView(key)} className={pill(view === key)}>
+                <button key={key} type="button" aria-pressed={view === key} onClick={() => setView(key)} className={segment(view === key)}>
                   {label}
                 </button>
               ))}
             </div>
-            <div className="flex rounded-lg border border-neutral-700 p-0.5" role="group" aria-label="Which events to show">
+            <div className={segmented} role="group" aria-label="Which events to show">
               {[
                 ["current", "Running & upcoming"],
                 ["archived", "Archived"],
@@ -288,35 +299,12 @@ export default function GanttChart({ rows }) {
                     setShow(key);
                     setSelectedId(null);
                   }}
-                  className={pill(show === key)}
+                  className={segment(show === key)}
                 >
                   {label}
                 </button>
               ))}
             </div>
-            <button
-              type="button"
-              onClick={() => setCurrentMonth((m) => subMonths(m, 1))}
-              aria-label="Previous month"
-              className="rounded-lg border border-neutral-700 px-2.5 py-1.5 text-sm text-neutral-300 transition-colors hover:bg-neutral-800"
-            >
-              ‹
-            </button>
-            <button
-              type="button"
-              onClick={() => setCurrentMonth(startOfMonth(new Date()))}
-              className="rounded-lg border border-neutral-700 px-3 py-1.5 text-sm text-neutral-300 transition-colors hover:bg-neutral-800"
-            >
-              Today
-            </button>
-            <button
-              type="button"
-              onClick={() => setCurrentMonth((m) => addMonths(m, 1))}
-              aria-label="Next month"
-              className="rounded-lg border border-neutral-700 px-2.5 py-1.5 text-sm text-neutral-300 transition-colors hover:bg-neutral-800"
-            >
-              ›
-            </button>
           </div>
         </div>
 
@@ -348,7 +336,7 @@ export default function GanttChart({ rows }) {
               </span>
             </p>
 
-            <div className="overflow-x-auto rounded-2xl border border-neutral-700">
+            <div className="overflow-x-auto rounded-2xl border border-neutral-800 bg-white">
               <div
                 className="flex min-w-[640px] flex-col"
                 style={{
@@ -356,7 +344,7 @@ export default function GanttChart({ rows }) {
                   minHeight: 30 + weeks.reduce((sum, w) => sum + DATE_ROW_H + Math.max(w.height, LANE_H) + 6, 0),
                 }}
               >
-                <div className="grid shrink-0 grid-cols-7 border-b border-neutral-800 bg-neutral-900 text-center text-xs font-medium text-neutral-500">
+                <div className="grid shrink-0 grid-cols-7 border-b border-neutral-800 bg-neutral-900 text-center text-[11px] font-black uppercase tracking-[0.06em] text-neutral-500">
                   {WEEKDAYS.map((d) => (
                     <div key={d} className="py-2">
                       {d}
@@ -472,7 +460,7 @@ export default function GanttChart({ rows }) {
             aria-modal="true"
             aria-labelledby="gantt-modal-title"
             onClick={(e) => e.stopPropagation()}
-            className="flex max-h-full w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-neutral-800 bg-neutral-950 shadow-[6px_6px_0_var(--color-neutral-100)]"
+            className="flex max-h-full w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-neutral-800 border-t-4 border-t-go bg-white shadow-2xl"
           >
             <div className="overflow-y-auto p-5 text-sm">
               <div className="flex items-start justify-between gap-3">
@@ -482,8 +470,8 @@ export default function GanttChart({ rows }) {
                       <LiveNow />
                     </div>
                   )}
-                  {selected.phase === "archived" && <p className="mb-1 text-xs text-neutral-500">Ended</p>}
-                  <h4 id="gantt-modal-title" className="text-lg font-bold leading-snug text-neutral-50">
+                  {selected.phase === "archived" && <p className={`mb-1 ${eyebrow}`}>Ended</p>}
+                  <h4 id="gantt-modal-title" className="text-xl font-black leading-snug text-ink">
                     {selected.title}
                   </h4>
                   {selected.host && <p className="mt-0.5 text-neutral-400">Hosted by {selected.host}</p>}
@@ -493,7 +481,7 @@ export default function GanttChart({ rows }) {
                   type="button"
                   onClick={() => setSelectedId(null)}
                   aria-label="Close"
-                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-neutral-700 text-neutral-500 transition-colors hover:bg-neutral-800 hover:text-neutral-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-orange-500/60"
+                  className={btnIcon}
                 >
                   ✕
                 </button>
@@ -531,7 +519,7 @@ export default function GanttChart({ rows }) {
                     href={selected.url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 rounded-full bg-go px-4 py-2 font-semibold text-ink transition-colors hover:bg-go-hover"
+                    className={btnPrimary}
                   >
                     Visit event page <span aria-hidden="true">↗</span>
                   </a>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { btnPrimary, btnSecondary, textLink } from "@/lib/ui";
 
 const CONSENT_COOKIE = "cg_consent";
 const VISITOR_COOKIE = "cg_visitor";
@@ -51,15 +52,15 @@ export default function CookieConsent() {
     <div
       role="region"
       aria-label="Cookie preferences"
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-neutral-700 bg-neutral-900 px-4 py-4 sm:px-6"
+      className="fixed inset-x-0 bottom-0 z-40 border-t-4 border-t-cerulean bg-white px-4 py-4 shadow-[0_-8px_24px_rgb(0_0_0_/_0.08)] sm:px-8"
     >
-      <div className="mx-auto max-w-[1760px]">
+      <div className="mx-auto max-w-[1360px]">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-sm text-neutral-300 max-w-2xl">
+          <p className="max-w-2xl text-sm font-semibold text-neutral-300">
             With your OK, PolyTime remembers which pages you visit and a rough location from your
             network, to help us see what&apos;s useful. Nothing is shared with anyone else, and
             nothing is recorded unless you say yes.{" "}
-            <a href="/privacy" className="text-orange-400 hover:underline">
+            <a href="/privacy" className={textLink}>
               Read more
             </a>
             .
@@ -67,13 +68,15 @@ export default function CookieConsent() {
           <div className="flex shrink-0 gap-2">
             <button
               onClick={decline}
-              className="border border-neutral-700 px-4 py-2 text-sm text-neutral-300 hover:bg-neutral-900"
+              type="button"
+              className={btnSecondary}
             >
               Decline
             </button>
             <button
               onClick={accept}
-              className="bg-go px-4 py-2 text-sm font-medium text-ink hover:bg-go-hover"
+              type="button"
+              className={btnPrimary}
             >
               Accept
             </button>

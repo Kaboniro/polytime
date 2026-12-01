@@ -46,13 +46,13 @@ export default function LinkCard({ l }) {
           decoding="async"
           className="h-8 w-8 shrink-0 rounded-lg bg-white object-contain p-0.5 shadow-sm"
         />
-        <h3 className="min-w-0 font-semibold leading-snug">{l.title}</h3>
+        <h3 className="min-w-0 font-extrabold leading-snug">{l.title}</h3>
       </div>
       <span className="text-[11px] font-semibold uppercase tracking-wide">{labelFor(LINK_CATEGORIES, l.category)}</span>
       {l.description && <p className="text-sm">{l.description}</p>}
       <div className="mt-auto flex items-center justify-between gap-3 pt-1 text-sm">
         <span className="truncate text-xs">{domain}</span>
-        <span className="shrink-0 font-semibold group-hover:underline">
+        <span className="shrink-0 font-extrabold group-hover:underline">
           Visit <span aria-hidden="true">↗</span>
         </span>
       </div>
