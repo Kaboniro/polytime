@@ -3,7 +3,6 @@ import EventTable from "@/components/EventTable";
 import JsonLd from "@/components/JsonLd";
 import { eventJsonLd } from "@/lib/seo";
 import { SITE_DESCRIPTION, SITE_NAME } from "@/lib/site";
-import FilterBar from "@/components/FilterBar";
 import Pagination from "@/components/Pagination";
 import { EmptyState } from "@/components/polytime-ui";
 import { DATED_EVENT_TYPES, EVENT_CATEGORIES, TYPE_FILTER_OPTIONS } from "@/lib/constants";
@@ -135,50 +134,9 @@ export default async function HomePage({ searchParams }) {
   // is what gets them crawled and ranked.
   const browse = buildHubs(everything).filter(isIndexable);
 
-  const filters = [
-    { name: "date", label: "Date", kind: "radio", allLabel: "Current & upcoming", options: DATE_OPTIONS, value: date },
-    { name: "category", label: "Category", kind: "checkbox", options: EVENT_CATEGORIES, value: category },
-    { name: "type", label: "Type", kind: "radio", allLabel: "All types", options: TYPE_FILTER_OPTIONS, value: type },
-    { name: "geography", label: "Where", allLabel: "Anywhere", options: geoOpts, value: geography },
-    { name: "software", label: "Software", kind: "checkbox", options: softwareOpts, value: software },
-  ];
-  const activeFilters = filters.filter((f) => (Array.isArray(f.value) ? f.value.length > 0 : f.value !== "all")).length;
-
   return (
     <div>
       <JsonLd data={structured} />
-
-      {/* Filters: a sticky side panel from xl up (where it fits beside the
-          table), folded into a "Filters" button above the list on smaller screens. */}
-      <details className="mb-5 rounded-2xl border border-neutral-800 bg-neutral-900 xl:hidden">
-        <summary className="flex cursor-pointer list-none items-center justify-between px-4 py-3 text-xs font-black uppercase tracking-[0.08em] text-ink [&::-webkit-details-marker]:hidden">
-          <span>
-            Filters
-            {activeFilters > 0 && <span className="ml-2 normal-case tracking-normal text-neutral-500">{activeFilters} on</span>}
-          </span>
-          <span aria-hidden="true" className="text-neutral-500">▾</span>
-        </summary>
-        <div className="border-t border-neutral-800 px-4 py-4">
-          <FilterBar basePath="/" filters={filters} keep={keep} vertical />
-        </div>
-      </details>
-
-      <div className="xl:grid xl:grid-cols-[264px_minmax(0,1fr)] xl:gap-6">
-        <aside aria-label="Filters" className="hidden xl:block">
-          <div className="sticky top-[calc(var(--site-header-h)+1.5rem)] max-h-[calc(100dvh-var(--site-header-h)-var(--site-footer-h)-3rem)] overflow-y-auto rounded-2xl border border-neutral-800 bg-neutral-900">
-            <div className="flex items-center justify-between border-b border-neutral-800 px-4 py-3">
-              <h2 className="text-xs font-black uppercase tracking-[0.08em] text-ink">Filters</h2>
-              {activeFilters > 0 && (
-                <a href="/" className="text-xs font-extrabold text-orange-400 hover:underline">
-                  Reset
-                </a>
-              )}
-            </div>
-            <div className="p-4">
-              <FilterBar basePath="/" filters={filters} keep={keep} vertical />
-            </div>
-          </div>
-        </aside>
 
         <div className="min-w-0">
           <div className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-3 border-b border-neutral-800 pb-4">
@@ -271,7 +229,6 @@ export default async function HomePage({ searchParams }) {
             </nav>
           )}
         </div>
-      </div>
     </div>
   );
 }
