@@ -95,7 +95,7 @@ export default async function LinksPage({ searchParams }) {
 
       <div className="xl:grid xl:grid-cols-[264px_minmax(0,1fr)] xl:gap-6">
         <aside className="mb-5 xl:mb-0">
-          <div className="xl:sticky xl:top-6 xl:rounded-2xl xl:border xl:border-neutral-800 xl:bg-neutral-900 xl:p-3">
+          <div className="xl:sticky xl:top-[calc(var(--site-header-h)+1.5rem)] xl:rounded-2xl xl:border xl:border-neutral-800 xl:bg-neutral-900 xl:p-3">
             <h2 className={`mb-2 hidden px-3 pt-1 xl:block ${eyebrow}`}>Categories</h2>
             <CategoryNav category={category} counts={counts} total={everything.length} />
           </div>

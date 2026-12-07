@@ -28,7 +28,7 @@ export default function SideImage({ src, position = "30% 50%", cutout = false })
       // A square panel pinned near the top (it stays in view while the text
       // beside it scrolls), so the square photos always show whole: never
       // cropped top and bottom on short pages, never zoomed in on long ones.
-      className="relative hidden aspect-square min-w-0 flex-1 self-start lg:sticky lg:top-8 lg:block"
+      className="relative hidden aspect-square min-w-0 flex-1 self-start lg:sticky lg:top-[calc(var(--site-header-h)+2rem)] lg:block"
       aria-hidden="true"
       // Bleeds past the page's max-width container (1360px with 2rem padding,
       // see app/(site)/layout.js) to

@@ -89,29 +89,36 @@ export default async function SiteLayout({ children }) {
   return (
     <html lang="en" className={nunito.variable}>
       <body className="flex min-h-screen flex-col bg-neutral-950 text-neutral-100 antialiased">
-        <header className="bg-band text-ink">
-          {/* Logo | tabs | Submit: the equal side columns keep the tabs
-              centered on the page, not just in the space left between.
-              On phones the three stack, all centered. Not sticky: on the
-              Timeline the filter strip is what stays pinned instead. */}
-          <div className="mx-auto flex max-w-[1360px] flex-col items-center gap-3 px-4 py-4 sm:px-8 md:grid md:grid-cols-[1fr_auto_1fr] md:gap-x-4">
-            <a href="/" className="flex items-center gap-2.5 text-2xl font-black tracking-tight md:justify-self-start">
-              <HexClockLogo size={32} />
+        {/* Pinned to the top while scrolling. Logo | tabs | Submit on one
+            72px row from md up (the equal side columns keep the tabs
+            centered on the page); on phones, logo and Submit share the
+            first row and the tabs sit below, scrolling sideways if they
+            don't fit. Its height is --site-header-h (app/globals.css), which
+            sticky elements inside pages use to sit just below it — keep the
+            two in step if this changes. */}
+        <header className="sticky top-0 z-40 bg-band text-ink shadow-[0_1px_0_rgb(0_0_0_/_0.08)]">
+          <div className="mx-auto grid max-w-[1360px] grid-cols-[1fr_auto] items-center gap-x-3 gap-y-2 px-4 py-2.5 sm:px-8 md:h-[72px] md:grid-cols-[1fr_auto_1fr] md:gap-x-4 md:py-0">
+            <a href="/" className="flex items-center gap-2 text-xl font-black tracking-tight md:gap-2.5 md:text-2xl">
+              <HexClockLogo size={28} />
               PolyTime
             </a>
-            <NavLinks items={nav} />
+            <div className="col-span-2 -mx-4 [overflow-x:auto] px-4 max-md:order-last md:col-span-1 md:mx-0 md:[overflow-x:visible] md:px-0">
+              <NavLinks items={nav} />
+            </div>
             <a
               href="/submit"
-              className="rounded-full border-2 border-ink bg-go px-5 py-2.5 text-[13px] font-black uppercase tracking-[0.04em] text-ink shadow-pop-sm transition-[transform,box-shadow] hover:-translate-y-0.5 hover:shadow-pop motion-reduce:transform-none md:justify-self-end"
+              className="justify-self-end whitespace-nowrap rounded-full border-2 border-ink bg-go px-3.5 py-1.5 text-xs font-black uppercase tracking-[0.04em] text-ink shadow-pop-sm transition-[transform,box-shadow] hover:-translate-y-0.5 hover:shadow-pop motion-reduce:transform-none md:px-5 md:py-2.5 md:text-[13px]"
             >
               + Submit event
             </a>
           </div>
         </header>
         <main className="mx-auto w-full max-w-[1360px] flex-1 px-4 pt-8 pb-16 sm:px-8">{children}</main>
-        <footer className="bg-cerulean text-white">
-          <div className="mx-auto flex w-full max-w-[1360px] flex-wrap items-center gap-x-6 gap-y-2 px-4 py-7 text-sm font-bold sm:px-8">
-            <span>
+        {/* Pinned to the bottom while scrolling: one slim row. On phones the
+            tagline is dropped so the links fit on a single line. */}
+        <footer className="sticky bottom-0 z-30 bg-cerulean text-white">
+          <div className="mx-auto flex w-full max-w-[1360px] items-center gap-x-5 [overflow-x:auto] whitespace-nowrap px-4 py-3 text-[13px] font-bold sm:px-8">
+            <span className="hidden sm:inline">
               PolyTime is community-curated.{" "}
               <a href="/submit" className="underline decoration-white/50 hover:decoration-white">Know one we're missing?</a>
             </span>

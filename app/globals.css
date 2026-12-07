@@ -179,6 +179,9 @@ textarea {
   display: none;
 }
 
+/* The header tab rows and the footer also scroll sideways on phones, but use
+   [overflow-x:auto] rather than the class below, so they stay scrollbar-free
+   like a swipeable strip. */
 /* ...except sideways-scrolling areas (wide admin tables on a phone): a thin
    bar there is the only sign that more columns are off to the side. */
 .overflow-x-auto {
@@ -223,4 +226,28 @@ textarea {
   to {
     transform: rotate(360deg);
   }
+}
+
+/* Heights of the pinned headers (app/(site)/layout.js, app/(admin)/layout.js),
+   so sticky panels inside pages can sit just below them and in-page anchors
+   don't land under them. Public header: one 72px row from md up, two rows
+   (~92px) on phones. Admin header: one 72px row from xl up, two rows (~100px) below.
+   The public footer is pinned too, ~44px tall (--site-footer-h). */
+:root {
+  --site-header-h: 92px;
+  --admin-header-h: 100px;
+  --site-footer-h: 44px;
+}
+@media (min-width: 48rem) {
+  :root {
+    --site-header-h: 72px;
+  }
+}
+@media (min-width: 80rem) {
+  :root {
+    --admin-header-h: 72px;
+  }
+}
+html {
+  scroll-padding-top: calc(var(--site-header-h) + 1rem);
 }

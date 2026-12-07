@@ -10,7 +10,9 @@ import { usePathname } from "next/navigation";
 export default function NavLinks({ items }) {
   const pathname = usePathname();
   return (
-    <nav aria-label="Main" className="flex flex-wrap items-center justify-center gap-1 text-[13px]">
+    // One line always: the headers let it scroll sideways on narrow screens
+    // rather than wrap, so the pinned header keeps a fixed height.
+    <nav aria-label="Main" className="flex w-max items-center gap-1 text-[13px] md:mx-auto">
       {items.map((n) => {
         const exact = n.exact ?? n.href === "/";
         const active = exact ? pathname === n.href : pathname.startsWith(n.href);
@@ -19,7 +21,7 @@ export default function NavLinks({ items }) {
             key={n.href}
             href={n.href}
             aria-current={active ? "page" : undefined}
-            className={`rounded-full px-4 py-2 font-black uppercase tracking-[0.06em] transition-colors ${
+            className={`whitespace-nowrap rounded-full px-3 py-1.5 font-black uppercase tracking-[0.06em] transition-colors md:px-4 md:py-2 ${
               active ? "bg-ink text-white" : "text-ink hover:bg-ink/10"
             }`}
           >

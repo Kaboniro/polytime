@@ -44,7 +44,7 @@ export default async function AdminPage() {
           <AdminQueue title="Pending events" table="events" rows={pending.events} />
           <AdminQueue title="Pending links" table="links" rows={pending.links} />
         </div>
-        <aside className="lg:sticky lg:top-6">
+        <aside className="lg:sticky lg:top-[calc(var(--admin-header-h)+1.5rem)]">
           <CrawlerPanel initial={crawler} />
         </aside>
       </div>

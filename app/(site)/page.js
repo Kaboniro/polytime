@@ -198,7 +198,7 @@ export default async function HomePage({ searchParams }) {
 
       <div className="xl:grid xl:grid-cols-[264px_minmax(0,1fr)] xl:gap-6">
         <aside aria-label="Filters" className="hidden xl:block">
-          <div className="sticky top-6 max-h-[calc(100vh-3rem)] overflow-y-auto rounded-2xl border border-neutral-800 bg-neutral-900">
+          <div className="sticky top-[calc(var(--site-header-h)+1.5rem)] max-h-[calc(100dvh-var(--site-header-h)-var(--site-footer-h)-3rem)] overflow-y-auto rounded-2xl border border-neutral-800 bg-neutral-900">
             <div className="flex items-center justify-between border-b border-neutral-800 px-4 py-3">
               <h2 className="text-xs font-black uppercase tracking-[0.08em] text-ink">Filters</h2>
               {activeFilters > 0 && (
