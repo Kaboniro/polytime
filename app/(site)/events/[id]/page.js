@@ -7,10 +7,11 @@ import { eventCalendarLinks } from "@/lib/calendarLinks";
 import { EVENT_CATEGORIES, EVENT_TYPES, labelFor } from "@/lib/constants";
 import { fmtDate, fmtDateRange } from "@/lib/dates";
 import { daysUntil, eventStatus } from "@/lib/eventStatus";
-import { effectiveEnd } from "@/lib/filters";
+import { effectiveEnd, eventPhase } from "@/lib/filters";
+import { buildHubs, hubPath, hubsForEvent } from "@/lib/landing";
 import { geographyIconInfo, geographyLabel } from "@/lib/geography";
-import { getApprovedEventById } from "@/lib/queries";
-import { breadcrumbJsonLd, eventDescription, eventJsonLd, eventPath, realLocation } from "@/lib/seo";
+import { getApprovedEventById, getApprovedEvents } from "@/lib/queries";
+import { breadcrumbJsonLd, eventDescription, eventImagePath, eventJsonLd, eventPath, eventTitle, realLocation } from "@/lib/seo";
 import { absoluteUrl } from "@/lib/site";
 import { btnPrimary, btnSecondary, eyebrow, textLink } from "@/lib/ui";
 
@@ -21,12 +22,14 @@ export async function generateMetadata({ params }) {
   const e = getApprovedEventById(id);
   if (!e) return { title: "Event not found", robots: { index: false, follow: false } };
   const description = eventDescription(e);
+  const title = eventTitle(e);
+  const images = [{ url: eventImagePath(e), width: 1200, height: 630, alt: e.title }];
   return {
-    title: e.title,
+    title,
     description,
     alternates: { canonical: eventPath(e) },
-    openGraph: { type: "website", title: e.title, description, url: eventPath(e) },
-    twitter: { card: "summary_large_image", title: e.title, description },
+    openGraph: { type: "website", title, description, url: eventPath(e), images },
+    twitter: { card: "summary_large_image", title, description, images },
   };
 }
 
@@ -56,6 +59,14 @@ export default async function EventPage({ params }) {
   const { gcal, gcalDeadline } = eventCalendarLinks(e, effectiveEnd(e), absoluteUrl(eventPath(e)));
   const deadlineDays = daysUntil(e.submission_deadline);
   const category = labelFor(EVENT_CATEGORIES, e.category);
+
+  // Internal links for readers and crawlers alike: the landing pages this
+  // event belongs to, and other open events in the same category.
+  const all = getApprovedEvents();
+  const hubs = hubsForEvent(e, buildHubs(all));
+  const related = all
+    .filter((o) => o.id !== e.id && o.category === e.category && eventPhase(o) !== "archived")
+    .slice(0, 6);
   const ld = [
     eventJsonLd(e),
     breadcrumbJsonLd([
@@ -131,6 +142,47 @@ export default async function EventPage({ params }) {
             <Fact label="Software">{e.software}</Fact>
           </dl>
         </section>
+
+        {hubs.length > 0 && (
+          <section aria-labelledby="more-heading" className="mt-8">
+            <h2 id="more-heading" className={`mb-2.5 ${eyebrow}`}>
+              More like this
+            </h2>
+            <ul className="flex flex-wrap gap-2">
+              {hubs.map((h) => (
+                <li key={h.slug}>
+                  <a
+                    href={hubPath(h.slug)}
+                    className="inline-flex items-center gap-2 rounded-full border border-neutral-700 bg-white px-3.5 py-1.5 text-[13px] font-bold text-neutral-200 transition-colors hover:border-ink hover:text-ink"
+                  >
+                    {h.h1}
+                    <span className="text-xs tabular-nums text-neutral-500">{h.count}</span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
+        {related.length > 0 && (
+          <section aria-labelledby="related-heading" className="mt-8">
+            <h2 id="related-heading" className={`mb-2.5 ${eyebrow}`}>
+              Other {category} events
+            </h2>
+            <ul className="divide-y divide-neutral-800 overflow-hidden rounded-2xl border border-neutral-800 bg-white">
+              {related.map((o) => (
+                <li key={o.id} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5 px-4 py-3">
+                  <a href={eventPath(o)} className="font-extrabold text-ink hover:underline">
+                    {o.title}
+                  </a>
+                  <span className="text-xs font-semibold text-neutral-500">
+                    {[fmtDateRange(o.start_date, o.end_date), geographyLabel(o.geography)].filter(Boolean).join(" · ")}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
 
         <p className="mt-8 text-xs text-neutral-500">
           Spotted something wrong or want this removed?{" "}

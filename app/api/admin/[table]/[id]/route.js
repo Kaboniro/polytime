@@ -3,6 +3,7 @@ import { requireAdminApi } from "@/lib/adminGuard";
 import { getResource } from "@/lib/resources";
 import { validateResource } from "@/lib/resourceValidate";
 import { deleteRow, updateRow } from "@/lib/adminQueries";
+import { pathsForChange, pingIndexNow } from "@/lib/indexnow";
 
 async function parse(ctx) {
   const { table, id } = await ctx.params;
@@ -28,6 +29,7 @@ export async function PUT(req, ctx) {
   if (!updateRow(target.table, target.id, result.values)) {
     return NextResponse.json({ error: "Not found." }, { status: 404 });
   }
+  pingIndexNow(pathsForChange(target.table, target.id));
   return NextResponse.json({ ok: true });
 }
 
@@ -40,5 +42,6 @@ export async function DELETE(_req, ctx) {
   if (!target || !deleteRow(target.table, target.id)) {
     return NextResponse.json({ error: "Not found." }, { status: 404 });
   }
+  pingIndexNow(pathsForChange(target.table, target.id));
   return NextResponse.json({ ok: true });
 }

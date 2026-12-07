@@ -2,18 +2,17 @@ import { startOfDay } from "date-fns";
 import EventTable from "@/components/EventTable";
 import JsonLd from "@/components/JsonLd";
 import { eventJsonLd } from "@/lib/seo";
-import { SITE_DESCRIPTION, SITE_NAME, absoluteUrl } from "@/lib/site";
+import { SITE_DESCRIPTION, SITE_NAME } from "@/lib/site";
 import FilterBar from "@/components/FilterBar";
 import Pagination from "@/components/Pagination";
 import { EmptyState } from "@/components/polytime-ui";
-import { DATED_EVENT_TYPES, EVENT_CATEGORIES, EVENT_TYPES, TYPE_FILTER_OPTIONS, labelFor } from "@/lib/constants";
+import { DATED_EVENT_TYPES, EVENT_CATEGORIES, TYPE_FILTER_OPTIONS } from "@/lib/constants";
+import { toTableRow } from "@/lib/eventRows";
 import { getApprovedEvents } from "@/lib/queries";
-import { eventCalendarLinks } from "@/lib/calendarLinks";
-import { daysUntil, eventStatus } from "@/lib/eventStatus";
-import { fmtDate, fmtDateRange } from "@/lib/dates";
+import { GROUPS, buildHubs, hubPath, isIndexable } from "@/lib/landing";
+import { eyebrow } from "@/lib/ui";
 import {
   DATE_OPTIONS,
-  effectiveEnd,
   eventPhase,
   geographyFilterOptions,
   hasEnded,
@@ -24,13 +23,11 @@ import {
   pickOptions,
   softwareOptions,
 } from "@/lib/filters";
-import { geographyIconInfo, geographyLabel } from "@/lib/geography";
 
 export const dynamic = "force-dynamic";
 
 const PAGE_SIZE = 25;
 
-const TYPE_SHORT = { ongoing: "Ongoing", rolling: "Rolling" };
 
 // The Timeline's tabs: one table at a time. `marker` matches each tab's colour
 // square; `note` explains the two undated kinds.
@@ -39,41 +36,6 @@ const VIEWS = [
   { key: "ongoing", label: "Ongoing", marker: "bg-go", note: "Open-ended: no fixed dates, join any time." },
   { key: "rolling", label: "Rolling", marker: "bg-cerulean", note: "Recurring: a new round every week, month or season." },
 ];
-
-// Shape a DB row into exactly what the table needs. This runs on the server on
-// purpose: EventTable is a client component, so anything passed to it is sent
-// to the browser, and event rows carry submitter emails and notes that must
-// never leave the server.
-function toTableRow(e, today) {
-  const phase = eventPhase(e);
-  const range = fmtDateRange(e.start_date, e.end_date);
-  const end = effectiveEnd(e);
-  return {
-    id: e.id,
-    href: `/events/${e.id}`,
-    type: e.event_type,
-    title: e.title,
-    dates: range || TYPE_SHORT[e.event_type] || "TBA",
-    start: fmtDate(e.start_date),
-    end: fmtDate(e.end_date),
-    deadline: fmtDate(e.submission_deadline),
-    deadlineDays: daysUntil(e.submission_deadline, today),
-    category: labelFor(EVENT_CATEGORIES, e.category),
-    software: e.software,
-    geo: e.geography ? geographyIconInfo(e.geography) : null,
-    geoLabel: geographyLabel(e.geography),
-    host: e.host,
-    // The short filter labels ("One-off", "Conference") fit under a title;
-    // the long EVENT_TYPES labels are for forms.
-    typeLabel: labelFor(TYPE_FILTER_OPTIONS, e.event_type) || labelFor(EVENT_TYPES, e.event_type),
-    location: e.location,
-    description: e.description,
-    url: e.url,
-    phase,
-    status: eventStatus(e, today),
-    ...eventCalendarLinks(e, end, absoluteUrl(`/events/${e.id}`)),
-  };
-}
 
 // Filtered and paginated views are the same content re-sliced; only the
 // unfiltered page should rank, so the rest point at it and stay out of the index.
@@ -168,6 +130,11 @@ export default async function HomePage({ searchParams }) {
           .map(eventJsonLd)
       : [];
 
+  // "Browse by" links to the landing pages (lib/landing.js) under the table:
+  // the home page is the site's strongest page, so linking the hubs from it
+  // is what gets them crawled and ranked.
+  const browse = buildHubs(everything).filter(isIndexable);
+
   const filters = [
     { name: "date", label: "Date", kind: "radio", allLabel: "Current & upcoming", options: DATE_OPTIONS, value: date },
     { name: "category", label: "Category", kind: "checkbox", options: EVENT_CATEGORIES, value: category },
@@ -215,7 +182,7 @@ export default async function HomePage({ searchParams }) {
 
         <div className="min-w-0">
           <div className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-3 border-b border-neutral-800 pb-4">
-            <h1 className="text-2xl font-black tracking-tight text-ink">Events</h1>
+            <h1 className="text-2xl font-black tracking-tight text-ink">3D art competitions &amp; events</h1>
             {/* Plain links, not client-side tabs: each tab is a real URL that
                 keeps the current filters and can be shared or bookmarked. */}
             <nav aria-label="Event kinds" className="flex gap-0.5 rounded-xl border border-neutral-800 bg-neutral-900 p-[3px]">
@@ -266,6 +233,42 @@ export default async function HomePage({ searchParams }) {
               <EventTable key={`${view}-${page}`} rows={pageRows} />
               <Pagination page={page} totalPages={totalPages} basePath="/" query={{ ...pageQuery, ...keep }} />
             </>
+          )}
+
+          {browse.length > 0 && (
+            <nav aria-labelledby="browse-heading" className="mt-10 border-t border-neutral-800 pt-6">
+              <div className="mb-3 flex items-baseline justify-between gap-3">
+                <h2 id="browse-heading" className={eyebrow}>
+                  Browse by
+                </h2>
+                <a href="/competitions" className="text-xs font-extrabold text-orange-400 hover:underline">
+                  All categories →
+                </a>
+              </div>
+              <div className="grid gap-x-6 gap-y-4 sm:grid-cols-2 lg:grid-cols-3">
+                {GROUPS.map((g) => {
+                  const list = browse.filter((h) => h.group === g.key).sort((a, b) => b.count - a.count).slice(0, 6);
+                  if (list.length === 0) return null;
+                  return (
+                    <div key={g.key}>
+                      <p className="mb-1.5 text-[13px] font-black text-ink">{g.title}</p>
+                      <ul className="flex flex-wrap gap-1.5">
+                        {list.map((h) => (
+                          <li key={h.slug}>
+                            <a
+                              href={hubPath(h.slug)}
+                              className="inline-flex rounded-full border border-neutral-700 bg-white px-3 py-1 text-xs font-bold text-neutral-200 transition-colors hover:border-ink hover:text-ink"
+                            >
+                              {h.label}
+                            </a>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  );
+                })}
+              </div>
+            </nav>
           )}
         </div>
       </div>

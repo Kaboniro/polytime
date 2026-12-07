@@ -1,14 +1,28 @@
 import { NextResponse } from "next/server";
+import { siteUrl } from "@/lib/site";
 
-// The one thing a Server Component can't otherwise learn about the current
-// request: its pathname (it isn't a header). Everything else the analytics
-// logging in app/layout.js needs — cookies, referer, a geo header from
-// whatever's in front of the app — is already a real request header, read
-// directly via headers() with no proxy involved. This runs on every request
-// but does no I/O, just header cloning, so it's cheap; the actual DB write
-// stays in app/layout.js, which runs in the Node runtime (this file runs in
-// the Edge runtime, which node:sqlite is not available in).
+// Two jobs, both cheap (no I/O):
+//
+// 1. Send visitors who arrived over plain http to https (301). Cloudflare is
+//    in front of the site, so the scheme the *visitor* used is in its
+//    CF-Visitor header ({"scheme":"http"}); the connection from Cloudflare to
+//    this server tells us nothing, and checking it instead would loop
+//    forever. Without this, every page also exists at an http:// address,
+//    which search engines can treat as duplicate content. (Cloudflare's
+//    "Always Use HTTPS" does the same at the edge; this is the backstop.)
+//
+// 2. Pass the pathname along: the one thing a Server Component can't
+//    otherwise learn about the current request (it isn't a header). The
+//    analytics logging in app/(site)/layout.js reads it; the actual DB write
+//    stays there, in the Node runtime.
 export function proxy(request) {
+  const visitor = request.headers.get("cf-visitor");
+  // Built from SITE_URL, not the request: behind the proxy the app only sees
+  // its internal address. Only when SITE_URL itself is https.
+  if (visitor && /"scheme"\s*:\s*"http"/.test(visitor) && siteUrl().startsWith("https://")) {
+    return NextResponse.redirect(new URL(request.nextUrl.pathname + request.nextUrl.search, siteUrl()), 301);
+  }
+
   const headers = new Headers(request.headers);
   headers.set("x-pathname", request.nextUrl.pathname);
   return NextResponse.next({ request: { headers } });

@@ -123,6 +123,7 @@ export default async function SiteLayout({ children }) {
               <a href="/submit" className="underline decoration-white/50 hover:decoration-white">Know one we're missing?</a>
             </span>
             <span className="flex-1" aria-hidden="true" />
+            <a href="/competitions" className="hover:underline">Browse</a>
             <a href="/about" className="hover:underline">About</a>
             <a href="/privacy" className="hover:underline">Privacy & data</a>
             <a href="/terms" className="hover:underline">Terms</a>

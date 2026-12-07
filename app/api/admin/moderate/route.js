@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { isAdminRequest } from "@/lib/auth";
 import getDb from "@/lib/db";
+import { pathsForChange, pingIndexNow } from "@/lib/indexnow";
 
 const TABLES = new Set(["events", "links"]);
 
@@ -30,5 +31,8 @@ export async function POST(req) {
     db.prepare(`UPDATE ${table} SET status = ? WHERE id = ?`).run(status, id);
   }
 
+  // Approving publishes a page, and rejecting, archiving or deleting removes
+  // one: either way search engines should re-crawl it soon.
+  pingIndexNow(pathsForChange(table, id));
   return NextResponse.json({ ok: true });
 }
