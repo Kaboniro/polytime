@@ -9,6 +9,8 @@
   "/(admin)/admin/submissions/page": "app/(admin)/admin/submissions/page.js",
   "/(admin)/admin/verify/page": "app/(admin)/admin/verify/page.js",
   "/(site)/about/page": "app/(site)/about/page.js",
+  "/(site)/competitions/[slug]/page": "app/(site)/competitions/[slug]/page.js",
+  "/(site)/competitions/page": "app/(site)/competitions/page.js",
   "/(site)/events/[id]/page": "app/(site)/events/[id]/page.js",
   "/(site)/links/page": "app/(site)/links/page.js",
   "/(site)/opengraph-image-12o0cb/route": "app/(site)/opengraph-image-12o0cb/route.js",
@@ -38,6 +40,8 @@
   "/apple-icon.png/route": "app/apple-icon.png/route.js",
   "/favicon.ico/route": "app/favicon.ico/route.js",
   "/icon.svg/route": "app/icon.svg/route.js",
+  "/indexnow.txt/route": "app/indexnow.txt/route.js",
+  "/og/event/[id]/route": "app/og/event/[id]/route.js",
   "/robots.txt/route": "app/robots.txt/route.js",
   "/sitemap.xml/route": "app/sitemap.xml/route.js"
 }

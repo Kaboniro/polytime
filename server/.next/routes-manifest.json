@@ -96,12 +96,28 @@
       "namedRegex": "^/api/link\\-icon/(?<nxtPdomain>[^/]+?)(?:/)?$"
     },
     {
+      "page": "/competitions/[slug]",
+      "regex": "^/competitions/([^/]+?)(?:/)?$",
+      "routeKeys": {
+        "nxtPslug": "nxtPslug"
+      },
+      "namedRegex": "^/competitions/(?<nxtPslug>[^/]+?)(?:/)?$"
+    },
+    {
       "page": "/events/[id]",
       "regex": "^/events/([^/]+?)(?:/)?$",
       "routeKeys": {
         "nxtPid": "nxtPid"
       },
       "namedRegex": "^/events/(?<nxtPid>[^/]+?)(?:/)?$"
+    },
+    {
+      "page": "/og/event/[id]",
+      "regex": "^/og/event/([^/]+?)(?:/)?$",
+      "routeKeys": {
+        "nxtPid": "nxtPid"
+      },
+      "namedRegex": "^/og/event/(?<nxtPid>[^/]+?)(?:/)?$"
     }
   ],
   "staticRoutes": [
@@ -250,6 +266,12 @@
       "namedRegex": "^/apple\\-icon\\.png(?:/)?$"
     },
     {
+      "page": "/competitions",
+      "regex": "^/competitions(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/competitions(?:/)?$"
+    },
+    {
       "page": "/favicon.ico",
       "regex": "^/favicon\\.ico(?:/)?$",
       "routeKeys": {},
@@ -260,6 +282,12 @@
       "regex": "^/icon\\.svg(?:/)?$",
       "routeKeys": {},
       "namedRegex": "^/icon\\.svg(?:/)?$"
+    },
+    {
+      "page": "/indexnow.txt",
+      "regex": "^/indexnow\\.txt(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/indexnow\\.txt(?:/)?$"
     },
     {
       "page": "/links",

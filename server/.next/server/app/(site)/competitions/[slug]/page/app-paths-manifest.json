@@ -1,0 +1,3 @@
+{
+  "/(site)/competitions/[slug]/page": "app/(site)/competitions/[slug]/page.js"
+}
