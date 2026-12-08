@@ -13,7 +13,7 @@ R.c("server/chunks/ssr/_170jhev._.js")
 R.c("server/chunks/ssr/[root-of-the-server]__0yov53i._.js")
 R.c("server/chunks/ssr/node_modules_next_dist_1poh_qr._.js")
 R.c("server/chunks/ssr/_1k6qw0q._.js")
-R.c("server/chunks/ssr/_169o_zx._.js")
+R.c("server/chunks/ssr/_1yuhsjj._.js")
 R.c("server/chunks/ssr/_next-internal_server_app_(site)_about_page_actions_1seb2fb.js")
 R.m(30502)
 module.exports=R.m(30502).exports

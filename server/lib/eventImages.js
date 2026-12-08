@@ -7,9 +7,10 @@ import path from "node:path";
 // data/event-images/ and serves it itself, so visitors' browsers never
 // contact the event sites. Only approved events' own URLs are ever fetched.
 //
-// Files per event id: <id> (the image), <id>.type (its content type),
-// <id>.src (the event URL it came from, so editing the URL refetches) and
-// <id>.miss (no usable picture; retried after MISS_RETRY_MS).
+// Files per event id: <id> (the original image), <id>.type (its content
+// type), <id>.src (the event URL it came from, so editing the URL refetches),
+// <id>.miss (no usable picture; retried after MISS_RETRY_MS) and
+// <id>.w<width>.webp (resized copies, made on first request; see below).
 
 export const IMAGE_DIR = path.join(process.cwd(), "data", "event-images");
 const MAX_HTML = 2_000_000;
@@ -107,13 +108,14 @@ function read(p) {
 // The stored picture's address for an event row, or null. When there's none
 // yet (or the event's URL changed), starts a background download and returns
 // null, so a slow site never holds up the page; the next visit shows it.
-export function eventImageSrc(e) {
+export function eventImageSrc(e, width) {
   const u = e?.url && safeUrl(e.url);
   if (!u) return null;
   const f = files(e.id);
   const src = read(f.src);
   if (src === u.href && fs.existsSync(f.file)) {
-    return `/api/event-image/${e.id}?v=${Math.floor(fs.statSync(f.file).mtimeMs / 1000).toString(36)}`;
+    const v = Math.floor(fs.statSync(f.file).mtimeMs / 1000).toString(36);
+    return `/api/event-image/${e.id}?v=${v}${width ? `&w=${width}` : ""}`;
   }
   const missedRecently =
     src === u.href && fs.existsSync(f.miss) && Date.now() - fs.statSync(f.miss).mtimeMs < MISS_RETRY_MS;
@@ -129,6 +131,7 @@ export function eventImageSrc(e) {
             fs.rmSync(f.file, { force: true });
             return fs.writeFileSync(f.miss, "");
           }
+          removeVariants(e.id);
           fs.writeFileSync(f.file, got.buf);
           fs.writeFileSync(f.type, got.type);
           fs.rmSync(f.miss, { force: true });
@@ -140,10 +143,54 @@ export function eventImageSrc(e) {
   return null;
 }
 
-// For the serving route: the stored picture, if this event still owns it.
-export function storedEventImage(id) {
+// Resized copies, so a page downloads a ~20-60 KB WebP instead of the site's
+// full-size original (often several hundred KB). 640 for the faded table-row
+// backgrounds, 1200 for the event page's banner (and its 2x screens at 640).
+// Events that have ended get the "lo" set instead: smaller, greyscale and
+// heavily compressed (a few KB), since they're shown washed-out anyway.
+export const IMAGE_WIDTHS = [640, 1200];
+export const LO_WIDTHS = [320, 800];
+const QUALITY = { 640: 60, 1200: 76 };
+const LO_QUALITY = 32;
+const variantPath = (id, w, lo = false) => path.join(IMAGE_DIR, `${id}.${lo ? "lo" : "w"}${w}.webp`);
+
+function removeVariants(id) {
+  for (const w of IMAGE_WIDTHS) fs.rmSync(variantPath(id, w), { force: true });
+  for (const w of LO_WIDTHS) fs.rmSync(variantPath(id, w, true), { force: true });
+}
+
+// sharp is loaded on first use. If it isn't available (it's a native module),
+// the original picture is served instead, so images never break.
+let sharpLoad;
+async function loadSharp() {
+  sharpLoad ||= import("sharp").then((m) => m.default).catch(() => null);
+  return sharpLoad;
+}
+
+// For the serving route: the stored picture at the asked width (WebP), made
+// and saved on first request; or the original when no width is asked for or
+// resizing isn't possible. `lo` picks the ended-event set (LO_WIDTHS).
+export async function storedEventImage(id, width, lo = false) {
   const f = files(id);
   const type = read(f.type);
   if (!type || !fs.existsSync(f.file)) return null;
+  if ((lo ? LO_WIDTHS : IMAGE_WIDTHS).includes(width)) {
+    const out = variantPath(id, width, lo);
+    if (fs.existsSync(out)) return { buf: fs.readFileSync(out), type: "image/webp" };
+    const sharp = await loadSharp();
+    if (sharp) {
+      try {
+        let img = sharp(fs.readFileSync(f.file), { animated: false, limitInputPixels: 40_000_000 })
+          .rotate()
+          .resize({ width, withoutEnlargement: true });
+        if (lo) img = img.greyscale();
+        const buf = await img
+          .webp(lo ? { quality: LO_QUALITY, effort: 6, smartSubsample: true } : { quality: QUALITY[width], effort: 4 })
+          .toBuffer();
+        fs.writeFileSync(out, buf);
+        return { buf, type: "image/webp" };
+      } catch {}
+    }
+  }
   return { buf: fs.readFileSync(f.file), type };
 }

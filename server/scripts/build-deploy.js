@@ -62,9 +62,35 @@ for (const name of fs.readdirSync(standalone)) {
   copy(path.join(standalone, name), path.join(server, name));
 }
 copy(path.join(standalone, "node_modules"), path.join(work, "node_modules"));
-// sharp is only for next/image optimisation, which the app doesn't use, and
-// the copy traced here is a native binary for *this* machine's OS.
-for (const name of ["sharp", "@img"]) fs.rmSync(path.join(work, "node_modules", name), { recursive: true, force: true });
+// sharp resizes the event pictures (lib/eventImages.js). Its native binary
+// traced here is for *this* machine's OS, so swap in the Linux x64 (glibc)
+// build the VPS needs, fetched from npm at the versions sharp itself pins.
+copy(path.join(root, "node_modules", "sharp"), path.join(work, "node_modules", "sharp"));
+fs.rmSync(path.join(work, "node_modules", "@img"), { recursive: true, force: true });
+{
+  const want = require(path.join(root, "node_modules", "sharp", "package.json")).optionalDependencies;
+  const pkgs = ["@img/sharp-linux-x64", "@img/sharp-libvips-linux-x64"].map((n) => `${n}@${want[n]}`);
+  const tmp = fs.mkdtempSync(path.join(require("os").tmpdir(), "sharp-linux-"));
+  const packed = spawnSync("npm", ["pack", ...pkgs, "--silent"], { cwd: tmp, encoding: "utf8", shell: process.platform === "win32" });
+  if (packed.status !== 0) {
+    console.error("Couldn't download sharp's Linux binaries:\n" + packed.stderr);
+    process.exit(1);
+  }
+  for (const tgz of packed.stdout.trim().split(/\s+/)) {
+    const name = tgz.startsWith("img-sharp-libvips") ? "sharp-libvips-linux-x64" : "sharp-linux-x64";
+    // Extract inside tmp using relative names only: some tar builds read a
+    // Windows drive path ("C:" prefix) as a remote host.
+    run("tar", ["-xzf", tgz], { cwd: tmp });
+    copy(path.join(tmp, "package"), path.join(work, "node_modules", "@img", name));
+    fs.rmSync(path.join(tmp, "package"), { recursive: true, force: true });
+  }
+  fs.rmSync(tmp, { recursive: true, force: true });
+}
+// sharp's own small JS dependencies (traced only when the build sees it used).
+for (const dep of Object.keys(require(path.join(root, "node_modules", "sharp", "package.json")).dependencies || {})) {
+  const from = path.join(root, "node_modules", dep);
+  if (fs.existsSync(from) && !fs.existsSync(path.join(work, "node_modules", dep))) copy(from, path.join(work, "node_modules", dep));
+}
 copy(path.join(root, ".next", "static"), path.join(server, ".next", "static"));
 copy(path.join(root, "public"), path.join(server, "public"));
 // The crawler isn't part of the traced app: it runs as its own process

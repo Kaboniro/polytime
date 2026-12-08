@@ -314,7 +314,7 @@ export default function SubmitPage() {
           </>
         )}
       </div>
-      <SideImage src="/images/emma-candy1.jpg" position="30% 50%" />
+      <SideImage src="/images/emma-candy1.webp" position="30% 50%" />
     </div>
   );
 }

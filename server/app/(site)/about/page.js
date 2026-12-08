@@ -100,7 +100,7 @@ export default function AboutPage() {
       </Section>
       </div>
     </div>
-    <SideImage src="/images/building1.jpg" position="50% 50%" />
+    <SideImage src="/images/building1.webp" position="50% 50%" />
     </div>
   );
 }

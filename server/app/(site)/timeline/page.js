@@ -7,6 +7,9 @@ import { effectiveEnd, eventPhase } from "@/lib/filters";
 import { geographyIconInfo, geographyLabel } from "@/lib/geography";
 import { eventCalendarLinks } from "@/lib/calendarLinks";
 import { absoluteUrl } from "@/lib/site";
+import { eventImageSrc } from "@/lib/eventImages";
+import { rowImage } from "@/lib/eventRows";
+import { daysUntil } from "@/lib/eventStatus";
 
 export const dynamic = "force-dynamic";
 
@@ -39,6 +42,8 @@ function toGanttRow(e, end) {
     description: e.description,
     url: e.url,
     phase: eventPhase(e),
+    // The event site's picture for the details popup (tiny greyscale once ended).
+    image: rowImage(eventImageSrc(e), eventPhase(e) === "archived"),
   };
 }
 
@@ -68,6 +73,11 @@ function pickNextDeadline(events) {
 // most recently added event, merged into one card when they're the same
 // event. Built here from data the page already fetched, so the client
 // component only has to render it.
+// The picture (event site's own, resized; see lib/eventImages.js), place and host shown on a spotlight card.
+function spotlightExtras(e) {
+  return { image: rowImage(eventImageSrc(e), false), place: geographyLabel(e.geography), host: e.host || null };
+}
+
 function spotlightItems(approved) {
   const nextDeadline = pickNextDeadline(approved);
   const newest = pickNewest(approved);
@@ -79,6 +89,8 @@ function spotlightItems(approved) {
       title: nextDeadline.title,
       category: labelFor(EVENT_CATEGORIES, nextDeadline.category),
       meta: `Deadline ${fmtDate(nextDeadline.submission_deadline)}`,
+      daysLeft: daysUntil(nextDeadline.submission_deadline),
+      ...spotlightExtras(nextDeadline),
     });
   }
   if (newest && (!nextDeadline || newest.id !== nextDeadline.id)) {
@@ -88,6 +100,7 @@ function spotlightItems(approved) {
       title: newest.title,
       category: labelFor(EVENT_CATEGORIES, newest.category),
       meta: newest.start_date ? `Starts ${fmtDate(newest.start_date)}` : null,
+      ...spotlightExtras(newest),
     });
   }
   return items;

@@ -3,6 +3,8 @@ import { requireAdminPage } from "@/lib/adminGuard";
 import { getResource } from "@/lib/resources";
 import { listAll } from "@/lib/adminQueries";
 import { eventImageSrc } from "@/lib/eventImages";
+import { rowImage } from "@/lib/eventRows";
+import { eventPhase } from "@/lib/filters";
 import ResourceTable from "@/components/admin/ResourceTable";
 import HeadingInfo from "@/components/HeadingInfo";
 
@@ -18,7 +20,7 @@ export default async function AdminResourcePage({ params }) {
   // shown faded behind the row as on the public Timeline. Unapproved rows are
   // never fetched: nothing is downloaded for a submission nobody has reviewed.
   const rows = listAll(table).map((r) =>
-    table === "events" && r.status === "approved" ? { ...r, _image: eventImageSrc(r) } : r
+    table === "events" && r.status === "approved" ? { ...r, _image: rowImage(eventImageSrc(r), eventPhase(r) === "archived") } : r
   );
 
   // Participants lives as a plain column on events (see lib/resources.js),

@@ -12,17 +12,18 @@ const SOFT_MASK = [
 
 // The photos in public/images that suit the page (see the note in README).
 export const SIDE_IMAGES = [
-  { src: "/images/emma-candy1.jpg", position: "30% 50%" },
-  { src: "/images/emma-maina-sky1.jpg", position: "50% 50%" },
-  { src: "/images/emma-princess12.jpg", position: "50% 50%" },
-  { src: "/images/rosewine1.jpg", position: "50% 50%" },
+  { src: "/images/emma-candy1.webp", position: "30% 50%" },
+  { src: "/images/emma-maina-sky1.webp", position: "50% 50%" },
+  { src: "/images/emma-princess12.webp", position: "50% 50%" },
+  { src: "/images/rosewine1.webp", position: "50% 50%" },
 ];
 
 // The same event always gets the same photo, and neighbours in a list differ.
 export const imageForId = (id) => SIDE_IMAGES[Math.abs(Number(id) || 0) % SIDE_IMAGES.length];
 
 // A `cutout` is a transparent PNG: shown whole (not cropped) and not faded.
-export default function SideImage({ src, position = "30% 50%", cutout = false }) {
+// srcSet/sizes: for an event's own picture (resized copies, see lib/eventImages.js).
+export default function SideImage({ src, srcSet, sizes, position = "30% 50%", cutout = false }) {
   return (
     <aside
       // A square panel pinned near the top (it stays in view while the text
@@ -37,6 +38,8 @@ export default function SideImage({ src, position = "30% 50%", cutout = false })
     >
       <img
         src={src}
+        srcSet={srcSet}
+        sizes={sizes}
         alt=""
         width={1080}
         height={1080}

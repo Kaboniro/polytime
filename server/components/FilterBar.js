@@ -62,15 +62,14 @@ export default function FilterBar({ basePath, filters, vertical = false, keep = 
 
   if (vertical) {
     return (
-      <div className="flex flex-col divide-y divide-neutral-800 [&>*]:py-3.5 [&>*:first-child]:pt-0 [&>*:last-child]:pb-0">
-        {filters.map((f) =>
-          f.kind === "checkbox" ? (
-            <CheckboxGroup key={f.name} f={f} chosen={selected[f.name]} onToggle={(v) => toggle(f.name, v)} onClear={() => change(f.name, [])} />
-          ) : f.kind === "radio" ? (
-            <fieldset key={f.name}>
-              <legend className="float-left mb-2 w-full text-[13px] font-extrabold text-ink">{f.label}</legend>
-              <div className="clear-both flex flex-col gap-0.5">
-                {[{ value: "all", label: f.allLabel }, ...f.options].map((o) => (
+      <div className="flex flex-col gap-2">
+        {filters.map((f) => (
+          <FilterGroup key={f.name} f={f} active={isActive(f)} summary={summaryOf(f, selected[f.name])}>
+            {f.kind === "checkbox" ? (
+              <CheckboxGroup f={f} chosen={selected[f.name]} onToggle={(v) => toggle(f.name, v)} onClear={() => change(f.name, [])} />
+            ) : (
+              <div className="flex flex-col gap-0.5">
+                {[{ value: "all", label: f.allLabel, count: f.allCount }, ...f.options].map((o) => (
                   <label key={o.value} className={choiceClass}>
                     <input
                       type="radio"
@@ -80,32 +79,16 @@ export default function FilterBar({ basePath, filters, vertical = false, keep = 
                       onChange={() => change(f.name, o.value)}
                       className="h-4 w-4 shrink-0 accent-go"
                     />
-                    {o.label}
+                    <span className="min-w-0 flex-1">{o.label}</span>
+                    <Count n={o.count} />
                   </label>
                 ))}
               </div>
-            </fieldset>
-          ) : (
-            <label key={f.name} className="block">
-              <span className="mb-1 block text-[13px] font-extrabold text-ink">{f.label}</span>
-              <select
-                className={`${selectClass} w-full`}
-                value={selected[f.name]}
-                disabled={f.options.length === 0}
-                onChange={(e) => change(f.name, e.target.value)}
-              >
-                <option value="all">{f.allLabel}</option>
-                {f.options.map((o) => (
-                  <option key={o.value} value={o.value}>
-                    {o.label}
-                  </option>
-                ))}
-              </select>
-            </label>
-          )
-        )}
+            )}
+          </FilterGroup>
+        ))}
         {anyActive && (
-          <a href={basePath} className="text-sm font-extrabold text-orange-400 hover:underline">
+          <a href={basePath} className="mt-1 text-sm font-extrabold text-orange-400 hover:underline">
             Clear all filters ({activeCount})
           </a>
         )}
@@ -142,6 +125,47 @@ export default function FilterBar({ basePath, filters, vertical = false, keep = 
   );
 }
 
+// What a closed dropdown shows as its current choice.
+function summaryOf(f, value) {
+  if (f.kind === "checkbox") {
+    if (!value.length) return "Any";
+    const labels = f.options.filter((o) => value.includes(o.value)).map((o) => o.label);
+    return labels.length <= 2 ? labels.join(", ") : `${labels.length} selected`;
+  }
+  return value === "all" ? f.allLabel : f.options.find((o) => o.value === value)?.label || f.allLabel;
+}
+
+function Count({ n }) {
+  if (n == null) return null;
+  return <span className="shrink-0 text-xs font-bold tabular-nums text-neutral-500">{n}</span>;
+}
+
+// One filter as a dropdown: closed by default, showing its current choice;
+// opens on its own when it has a choice made. Its open state is kept here so
+// it doesn't snap shut while you tick and untick inside it.
+function FilterGroup({ f, active, summary, children }) {
+  const [open, setOpen] = useState(active);
+  return (
+    <details
+      open={open}
+      onToggle={(e) => setOpen(e.currentTarget.open)}
+      className={`group/f rounded-xl border bg-white transition-colors ${active ? "border-ink" : "border-neutral-800"}`}
+    >
+      <summary className="flex cursor-pointer list-none items-center gap-2 rounded-xl px-3 py-2.5 hover:bg-neutral-900 [&::-webkit-details-marker]:hidden">
+        <span className="min-w-0 flex-1">
+          <span className="block text-[13px] font-extrabold text-ink">{f.label}</span>
+          <span className={`block truncate text-xs ${active ? "font-bold text-ink" : "font-semibold text-neutral-500"}`}>{summary}</span>
+        </span>
+        {active && <span className="h-2 w-2 shrink-0 rounded-full bg-go" aria-hidden="true" />}
+        <span aria-hidden="true" className="shrink-0 text-neutral-500 transition-transform group-open/f:rotate-180">
+          ▾
+        </span>
+      </summary>
+      <div className="border-t border-neutral-800 px-1.5 py-2">{children}</div>
+    </details>
+  );
+}
+
 // A-style rows: a soft hover wash, and the sea-green wash once ticked.
 const choiceClass =
   "flex cursor-pointer items-center gap-2.5 rounded-lg px-2 py-1.5 text-[13px] font-semibold text-neutral-200 hover:bg-neutral-800/60 has-checked:bg-go-wash has-checked:text-ink";
@@ -156,14 +180,12 @@ function CheckboxGroup({ f, chosen, onToggle, onClear }) {
 
   return (
     <fieldset>
-      <div className="mb-2 flex items-baseline justify-between gap-2">
-        <legend className="text-[13px] font-extrabold text-ink">{f.label}</legend>
-        {chosen.length > 0 && (
-          <button type="button" onClick={onClear} className="text-xs text-orange-400 hover:underline">
-            Clear
-          </button>
-        )}
-      </div>
+      <legend className="sr-only">{f.label}</legend>
+      {chosen.length > 0 && (
+        <button type="button" onClick={onClear} className="mb-1 ml-2 text-xs font-bold text-orange-400 hover:underline">
+          Clear {f.label.toLowerCase()}
+        </button>
+      )}
       {f.options.length === 0 ? (
         <p className="text-sm text-neutral-500">None yet</p>
       ) : (
@@ -178,7 +200,8 @@ function CheckboxGroup({ f, chosen, onToggle, onClear }) {
                 className="h-4 w-4 shrink-0 accent-go"
               />
               {o.icon && <GeoIcon info={o.icon} />}
-              <span className="min-w-0">{o.label}</span>
+              <span className="min-w-0 flex-1">{o.label}</span>
+              <Count n={o.count} />
             </label>
           ))}
           {long && !hiddenPicked && (
@@ -186,7 +209,7 @@ function CheckboxGroup({ f, chosen, onToggle, onClear }) {
               type="button"
               onClick={() => setExpanded((x) => !x)}
               aria-expanded={expanded}
-              className="mt-0.5 w-fit text-sm font-medium text-orange-400 hover:underline"
+              className="mt-0.5 ml-2 w-fit text-xs font-bold text-orange-400 hover:underline"
             >
               {expanded ? "Show fewer" : `Show all ${f.options.length}`}
             </button>
