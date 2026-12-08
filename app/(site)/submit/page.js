@@ -267,8 +267,6 @@ function QueryForm({ onDone }) {
 }
 
 const TAB_NOTE = {
-  event:
-    "Submitting your own competition, conference or challenge? Welcome. Every submission is checked against the event's own page before it's listed, so it won't go live automatically just because you're the organizer.",
   link: "A community, tool, asset library or tutorial other 3D artists would find useful.",
   query:
     "For messages to us rather than content for the site: asking for something to be removed, pointing out a mistake, or asking a question. Removal requests are read by a person and acted on if valid.",
@@ -305,7 +303,7 @@ export default function SubmitPage() {
                 </button>
               ))}
             </div>
-            <p className="mb-5 max-w-[70ch] text-sm text-neutral-400">{TAB_NOTE[tab]}</p>
+            {TAB_NOTE[tab] && <p className="mb-5 max-w-[70ch] text-sm text-neutral-400">{TAB_NOTE[tab]}</p>}
             <div className={`${panel} p-5 sm:p-6`}>
               {tab === "event" && <EventForm onDone={() => setDone(true)} />}
               {tab === "link" && <LinkForm onDone={() => setDone(true)} />}
