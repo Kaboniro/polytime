@@ -62,6 +62,28 @@ for (const name of fs.readdirSync(standalone)) {
   copy(path.join(standalone, name), path.join(server, name));
 }
 copy(path.join(standalone, "node_modules"), path.join(work, "node_modules"));
+// Turbopack loads some external packages (sharp) through hashed aliases in
+// .next/node_modules ("sharp-20c6a5da84e2135f"), made as symlinks to *this*
+// machine's absolute path, which doesn't exist on the server. Replace each
+// with a tiny package that re-exports the real one, found by Node in the
+// bundle's own node_modules.
+{
+  const aliases = path.join(server, ".next", "node_modules");
+  if (fs.existsSync(aliases)) {
+    for (const name of fs.readdirSync(aliases)) {
+      const pkg = name.replace(/-[0-9a-f]{16}$/, "");
+      const dir = path.join(aliases, name);
+      fs.rmSync(dir, { recursive: true, force: true });
+      fs.mkdirSync(dir, { recursive: true });
+      fs.writeFileSync(
+        path.join(dir, "package.json"),
+        JSON.stringify({ name, private: true, exports: { import: "./index.mjs", require: "./index.cjs" } }, null, 2)
+      );
+      fs.writeFileSync(path.join(dir, "index.mjs"), `export * from "${pkg}";\nexport { default } from "${pkg}";\n`);
+      fs.writeFileSync(path.join(dir, "index.cjs"), `module.exports = require("${pkg}");\n`);
+    }
+  }
+}
 // sharp resizes the event pictures (lib/eventImages.js). Its native binary
 // traced here is for *this* machine's OS, so swap in the Linux x64 (glibc)
 // build the VPS needs, fetched from npm at the versions sharp itself pins.

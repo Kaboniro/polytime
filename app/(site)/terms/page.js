@@ -1,5 +1,4 @@
 import { getContactEmail, mailto } from "@/lib/contact";
-import CookiePolicyTable from "@/components/CookiePolicyTable";
 import { textLink } from "@/lib/ui";
 
 export const dynamic = "force-dynamic";
@@ -14,8 +13,8 @@ export const metadata = {
 // The site's single legal page: Terms of Service, Privacy Policy and Cookie
 // Policy in one document (/privacy redirects to #privacy). Keep it true to
 // the code: no accounts, no third-party analytics or advertising, optional
-// first-party visit statistics only after consent (lib/analytics.js), and the
-// cookie list from lib/cookiePolicy.js. Not a substitute for legal advice; if
+// first-party visit statistics only after consent (lib/analytics.js). Cookies
+// are described in general terms on purpose (no names or internals). Not a substitute for legal advice; if
 // the site adds accounts, payments or advertising, have it professionally
 // reviewed.
 
@@ -241,11 +240,6 @@ export default function TermsPage() {
                 or region derived from your network connection at the time of the visit. Your IP address
                 itself is not stored. If you decline, no usage information is recorded.
               </p>
-              <p>
-                <strong className="text-neutral-100">Location search.</strong> City searches in the
-                submission form are processed entirely on our own server against a built-in list of
-                places and are not sent to any third party.
-              </p>
             </Clause>
             <Clause id="use-of-information">
               <p>We use this information only to:</p>
@@ -258,17 +252,16 @@ export default function TermsPage() {
             <Clause id="sharing">
               <p>
                 We do not sell, rent, trade or otherwise share personal information with third parties.
-                The Service does not use third-party analytics, advertising or tracking services, and the
-                images and icons shown for listings are served from our own server, so your browser does
-                not contact listed websites until you choose to visit them. We may disclose information
-                where required by law.
+                The Service does not use third-party analytics, advertising or tracking services, and
+                viewing a listing does not share your information with the listed organizer. We may
+                disclose information where required by law.
               </p>
             </Clause>
             <Clause id="retention">
               <p>
-                Information is stored on our own server and is accessible only to the site administrator.
-                We take reasonable technical measures to protect it, and retain it only for as long as it
-                is needed for the purposes above.
+                Information is stored securely and access is restricted to authorized personnel. We take
+                reasonable technical and organizational measures to protect it, and retain it only for as
+                long as it is needed for the purposes above.
               </p>
             </Clause>
             <Clause id="your-rights">
@@ -291,12 +284,12 @@ export default function TermsPage() {
           <Part id="cookies">
             <Clause id="cookies-used">
               <p>
-                PolyTime uses a minimal number of first-party cookies. Strictly necessary cookies are
-                always set; optional cookies are set only if you select <strong className="text-neutral-100">Accept all</strong>.
+                PolyTime uses a small number of cookies. Strictly necessary cookies remember your cookie
+                preference and are always set. Optional analytics cookies help us understand, in
+                aggregate, how the Service is used; they contain no personal information and are set only
+                if you select <strong className="text-neutral-100">Accept all</strong>.
               </p>
-              <div className="text-[13px]">
-                <CookiePolicyTable compact />
-              </div>
+              <p>We do not use advertising cookies or third-party tracking cookies.</p>
             </Clause>
             <Clause id="managing-cookies">
               <p>
