@@ -88,6 +88,14 @@
       "namedRegex": "^/api/admin/(?<nxtPtable>[^/]+?)/(?<nxtPid>[^/]+?)(?:/)?$"
     },
     {
+      "page": "/api/event-image/[id]",
+      "regex": "^/api/event\\-image/([^/]+?)(?:/)?$",
+      "routeKeys": {
+        "nxtPid": "nxtPid"
+      },
+      "namedRegex": "^/api/event\\-image/(?<nxtPid>[^/]+?)(?:/)?$"
+    },
+    {
       "page": "/api/link-icon/[domain]",
       "regex": "^/api/link\\-icon/([^/]+?)(?:/)?$",
       "routeKeys": {

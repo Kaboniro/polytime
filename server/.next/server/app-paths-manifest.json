@@ -31,6 +31,7 @@
   "/api/admin/queries/route": "app/api/admin/queries/route.js",
   "/api/admin/verify/resend/route": "app/api/admin/verify/resend/route.js",
   "/api/admin/verify/route": "app/api/admin/verify/route.js",
+  "/api/event-image/[id]/route": "app/api/event-image/[id]/route.js",
   "/api/health/route": "app/api/health/route.js",
   "/api/link-icon/[domain]/route": "app/api/link-icon/[domain]/route.js",
   "/api/places/route": "app/api/places/route.js",

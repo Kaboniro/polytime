@@ -31,6 +31,7 @@
   "/api/admin/queries/route": "/api/admin/queries",
   "/api/admin/verify/resend/route": "/api/admin/verify/resend",
   "/api/admin/verify/route": "/api/admin/verify",
+  "/api/event-image/[id]/route": "/api/event-image/[id]",
   "/api/health/route": "/api/health",
   "/api/link-icon/[domain]/route": "/api/link-icon/[domain]",
   "/api/places/route": "/api/places",
