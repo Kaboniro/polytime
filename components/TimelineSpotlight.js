@@ -2,61 +2,63 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { btnIcon, btnSecondary, textLink } from "@/lib/ui";
 
-// Four site accent colors, each paired with the text color that already
-// reads well on it elsewhere on the site (Badge/GanttChart's "today" marker
-// use the same -ink/white pairings) — reused here instead of the Gantt
-// categorical palette, which is reserved for telling calendar events apart.
-const PALETTE = [
-  { bg: "var(--color-band)", fg: "var(--color-ink)" },
-  { bg: "var(--color-go)", fg: "var(--color-ink)" },
-  { bg: "var(--color-cerulean)", fg: "#fff" },
-  { bg: "var(--color-apricot)", fg: "var(--color-ink)" },
-];
-
-const KIND_LABEL = {
-  both: "New & closing soon",
-  new: "Just added",
-  deadline: "Closing soon",
+// Each kind of spotlight card gets its own palette colour (chip and the
+// placeholder tile shown when an event has no picture), paired with the text
+// colour that reads on it.
+const KIND = {
+  deadline: { label: "Closing soon", bg: "var(--color-band)", fg: "var(--color-ink)" },
+  new: { label: "Just added", bg: "var(--color-go)", fg: "var(--color-ink)" },
+  both: { label: "New · closing soon", bg: "var(--color-apricot)", fg: "var(--color-ink)" },
 };
 
-// Steps a counter in localStorage so the popup's accent color is different
-// on every visit (not just the first) instead of picking randomly and
-// risking the same color twice in a row.
-function nextPaletteColor() {
-  try {
-    const i = Number(localStorage.getItem("pt_spotlight_i") || "0") % PALETTE.length;
-    localStorage.setItem("pt_spotlight_i", String((i + 1) % PALETTE.length));
-    return PALETTE[i];
-  } catch {
-    return PALETTE[Math.floor(Math.random() * PALETTE.length)];
-  }
+function Countdown({ days }) {
+  if (days == null || days < 0) return null;
+  const text = days === 0 ? "Closes today" : days === 1 ? "1 day left" : `${days} days left`;
+  return <span className="font-black text-orange-400">{text}</span>;
 }
 
-// A one-time-per-visit popup on the timeline surfacing whatever's most
-// worth noticing right now: the event with the soonest open submission
-// deadline, the most recently added event, or both when they're the same
-// event. `items` is built server-side in timeline/page.js from data it
-// already fetched.
+// The event site's own picture (resized, see lib/eventImages.js), or a
+// coloured tile with the title's first letter when there isn't one.
+function Thumb({ it, kind }) {
+  if (it.image) {
+    return (
+      // eslint-disable-next-line @next/next/no-img-element
+      <img
+        src={it.image}
+        alt=""
+        width={640}
+        height={336}
+        decoding="async"
+        className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.04]"
+      />
+    );
+  }
+  return (
+    <span
+      aria-hidden="true"
+      className="flex h-full w-full items-center justify-center text-4xl font-black"
+      style={{ backgroundColor: kind.bg, color: kind.fg }}
+    >
+      {(it.title.match(/[\p{L}\p{N}]/u) || ["?"])[0].toUpperCase()}
+    </span>
+  );
+}
+
+// A popup on the calendar surfacing what's most worth noticing right now:
+// the event with the soonest open submission deadline and the most recently
+// added event (one card when they're the same). `items` is built server-side
+// in timeline/page.js from data it already fetched.
 export default function TimelineSpotlight({ items }) {
   const [open, setOpen] = useState(false);
-  const [color, setColor] = useState(PALETTE[0]);
   const closeBtnRef = useRef(null);
   const hasItems = items && items.length > 0;
-  // Strict Mode fires this effect twice on mount; without this guard that
-  // would advance the localStorage color counter by two instead of one,
-  // silently skipping half the palette every other visit in dev.
-  const pickedColorRef = useRef(false);
 
   useEffect(() => {
     if (!hasItems) return;
-    if (!pickedColorRef.current) {
-      pickedColorRef.current = true;
-      setColor(nextPaletteColor());
-    }
     const t = setTimeout(() => setOpen(true), 500);
     return () => clearTimeout(t);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hasItems]);
 
   useEffect(() => {
@@ -73,7 +75,7 @@ export default function TimelineSpotlight({ items }) {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 px-4 py-6 backdrop-blur-[2px]"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-ink/55 px-4 py-6 backdrop-blur-[3px]"
       onClick={() => setOpen(false)}
     >
       <div
@@ -81,48 +83,70 @@ export default function TimelineSpotlight({ items }) {
         aria-modal="true"
         aria-labelledby="spotlight-title"
         onClick={(e) => e.stopPropagation()}
-        className="flex w-full max-w-md flex-col overflow-hidden rounded-2xl border border-neutral-800 bg-white shadow-2xl animate-[gantt-grow_280ms_ease-out_both] motion-reduce:animate-none"
+        className="flex max-h-full w-full max-w-[560px] flex-col overflow-hidden rounded-3xl border-2 border-ink bg-white shadow-pop animate-[gantt-grow_280ms_ease-out_both] motion-reduce:animate-none"
         style={{ transformOrigin: "center" }}
       >
-        <div className="flex items-start justify-between gap-3 px-5 py-4" style={{ backgroundColor: color.bg, color: color.fg }}>
+        <div className="flex items-start justify-between gap-4 px-6 pb-2 pt-5">
           <div className="min-w-0">
-            <p id="spotlight-title" className="text-[11px] font-black uppercase tracking-[0.08em]">
-              On the calendar
+            <p className="flex items-center gap-2 text-[11px] font-black uppercase tracking-[0.08em] text-neutral-500">
+              <span className="flex gap-1" aria-hidden="true">
+                <span className="h-2 w-2 rounded-full bg-band" />
+                <span className="h-2 w-2 rounded-full bg-go" />
+                <span className="h-2 w-2 rounded-full bg-apricot" />
+              </span>
+              Spotlight
             </p>
-            <p className="text-base font-black">What&apos;s new on the timeline</p>
+            <h2 id="spotlight-title" className="mt-1 text-2xl font-black leading-tight tracking-tight text-ink">
+              Worth a look right now
+            </h2>
           </div>
-          <button
-            ref={closeBtnRef}
-            type="button"
-            onClick={() => setOpen(false)}
-            aria-label="Close"
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-current/30 transition-colors hover:bg-black/10"
-          >
+          <button ref={closeBtnRef} type="button" onClick={() => setOpen(false)} aria-label="Close" className={btnIcon}>
             ✕
           </button>
         </div>
 
-        <div className="flex flex-col divide-y divide-neutral-800 p-2">
-          {items.map((it) => (
-            <Link
-              key={it.id}
-              href={`/events/${it.id}`}
-              onClick={() => setOpen(false)}
-              className="flex flex-col gap-1 rounded-xl p-4 text-left transition-colors hover:bg-neutral-900"
-            >
-              {/* The accent is a dot, not the text colour: apricot or sea-green
-                  text on white would be unreadable. */}
-              <span className="flex items-center gap-1.5 text-[11px] font-black uppercase tracking-[0.08em] text-neutral-400">
-                <span className="h-2 w-2 rounded-full" style={{ backgroundColor: color.bg }} aria-hidden="true" />
-                {KIND_LABEL[it.kind]}
-              </span>
-              <span className="font-extrabold text-ink">{it.title}</span>
-              <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-neutral-400">
-                {it.meta && <span>{it.meta}</span>}
-                {it.category && <span>{it.category}</span>}
-              </span>
-            </Link>
-          ))}
+        <ul className="flex flex-col gap-3 overflow-y-auto px-6 py-4">
+          {items.map((it) => {
+            const kind = KIND[it.kind] || KIND.new;
+            return (
+              <li key={it.id}>
+                <Link
+                  href={`/events/${it.id}`}
+                  onClick={() => setOpen(false)}
+                  className="group grid grid-cols-[104px_minmax(0,1fr)] overflow-hidden rounded-2xl border border-neutral-800 bg-white transition-all hover:-translate-y-0.5 hover:border-ink hover:shadow-pop-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 sm:grid-cols-[168px_minmax(0,1fr)]"
+                >
+                  <span className="relative block min-h-[120px] overflow-hidden border-r border-neutral-800 bg-neutral-900">
+                    <Thumb it={it} kind={kind} />
+                  </span>
+                  <span className="flex min-w-0 flex-col gap-1.5 p-4">
+                    <span
+                      className="w-fit rounded-full px-2.5 py-0.5 text-[10px] font-black uppercase tracking-[0.06em]"
+                      style={{ backgroundColor: kind.bg, color: kind.fg }}
+                    >
+                      {kind.label}
+                    </span>
+                    <span className="line-clamp-2 font-black leading-snug text-ink group-hover:underline">{it.title}</span>
+                    <span className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[13px] font-semibold text-neutral-400">
+                      {it.meta && <span>{it.meta}</span>}
+                      <Countdown days={it.daysLeft} />
+                    </span>
+                    <span className="truncate text-xs font-semibold text-neutral-500">
+                      {[it.category, it.place, it.host].filter(Boolean).join(" · ")}
+                    </span>
+                  </span>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+
+        <div className="flex items-center justify-between gap-3 border-t border-neutral-800 bg-neutral-900 px-6 py-3.5">
+          <a href="/" className={`text-[13px] ${textLink}`}>
+            Browse all events →
+          </a>
+          <button type="button" onClick={() => setOpen(false)} className={btnSecondary}>
+            View calendar
+          </button>
         </div>
       </div>
     </div>

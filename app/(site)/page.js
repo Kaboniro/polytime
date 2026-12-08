@@ -5,23 +5,14 @@ import { eventJsonLd } from "@/lib/seo";
 import { SITE_DESCRIPTION, SITE_NAME } from "@/lib/site";
 import Pagination from "@/components/Pagination";
 import { EmptyState } from "@/components/polytime-ui";
-import { DATED_EVENT_TYPES, EVENT_CATEGORIES, TYPE_FILTER_OPTIONS } from "@/lib/constants";
+import FilterBar from "@/components/FilterBar";
+import { DATED_EVENT_TYPES } from "@/lib/constants";
+import { buildEventFacets } from "@/lib/eventFacets";
 import { toTableRow } from "@/lib/eventRows";
 import { getApprovedEvents } from "@/lib/queries";
 import { GROUPS, buildHubs, hubPath, isIndexable } from "@/lib/landing";
 import { eyebrow } from "@/lib/ui";
-import {
-  DATE_OPTIONS,
-  eventPhase,
-  geographyFilterOptions,
-  hasEnded,
-  matchesDate,
-  matchesGeography,
-  matchesSoftware,
-  pickOption,
-  pickOptions,
-  softwareOptions,
-} from "@/lib/filters";
+import { eventPhase } from "@/lib/filters";
 
 export const dynamic = "force-dynamic";
 
@@ -40,7 +31,7 @@ const VIEWS = [
 // unfiltered page should rank, so the rest point at it and stay out of the index.
 export async function generateMetadata({ searchParams }) {
   const sp = await searchParams;
-  const variant = ["category", "type", "geography", "software", "date", "page", "view"].some((k) => sp?.[k]);
+  const variant = ["category", "type", "geography", "software", "date", "deadline", "format", "ai", "page", "view"].some((k) => sp?.[k]);
   return {
     title: { absolute: `${SITE_NAME} — 3D art events, competitions & challenges` },
     description: SITE_DESCRIPTION,
@@ -53,30 +44,12 @@ export default async function HomePage({ searchParams }) {
   const sp = await searchParams;
   const today = startOfDay(new Date());
 
-  // Filter in JS rather than SQL: the dataset is small, and the software
-  // options need every approved event anyway.
+  // Filter in JS rather than SQL: the dataset is small, and the filter
+  // options and their counts need every approved event anyway (lib/eventFacets.js).
   const everything = getApprovedEvents();
-  const softwareOpts = softwareOptions(everything);
-  const geoOpts = geographyFilterOptions(everything);
-  // Category and Software are checkbox lists (several at once, comma-separated
-  // in the URL); Type, Where and Date pick a single value.
-  const category = pickOptions(sp?.category, EVENT_CATEGORIES);
-  const software = pickOptions(sp?.software, softwareOpts);
-  const geography = pickOption(sp?.geography, geoOpts);
-  const date = pickOption(sp?.date, DATE_OPTIONS);
-  const type = pickOption(sp?.type, TYPE_FILTER_OPTIONS);
+  const { matching, filters, query: pageQuery } = buildEventFacets(everything, sp);
+  const activeFilters = Object.keys(pageQuery).length;
   const pageNum = Math.max(1, parseInt(sp?.page, 10) || 1);
-
-  const matching = everything.filter(
-    (e) =>
-      (category.length === 0 || category.includes(e.category)) &&
-      (type === "all" || e.event_type === type) &&
-      matchesSoftware(e, software) &&
-      matchesGeography(e, geography) &&
-      matchesDate(e, date) &&
-      // Archived events only appear when the Date filter is set (to "Ended").
-      (date !== "all" || !hasEnded(e))
-  );
 
   // Three tabs: dated events (one-offs, conferences), ongoing and rolling.
   // The query returns start_date ascending (undated last), so each group stays
@@ -104,14 +77,8 @@ export default async function HomePage({ searchParams }) {
   const page = Math.min(pageNum, totalPages);
   const pageRows = viewRows.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
 
-  // Plain serializable data, not a function — a Server Component can't hand
-  // a function prop to Pagination (a Client Component) at all.
-  const pageQuery = {};
-  if (category.length) pageQuery.category = category.join(",");
-  if (type !== "all") pageQuery.type = type;
-  if (geography !== "all") pageQuery.geography = geography;
-  if (software.length) pageQuery.software = software.join(",");
-  if (date !== "all") pageQuery.date = date;
+  // pageQuery (plain data, from buildEventFacets) keeps the filters on the
+  // pagination and tab links.
   const keep = view !== "dated" ? { view } : {};
   const viewHref = (key) => {
     const params = new URLSearchParams(pageQuery);
@@ -129,20 +96,95 @@ export default async function HomePage({ searchParams }) {
           .map(eventJsonLd)
       : [];
 
-  // "Browse by" links to the landing pages (lib/landing.js) beside the table:
+  // "Browse by topic" links to the landing pages (lib/landing.js) in the sidebar:
   // the home page is the site's strongest page, so linking the hubs from it
   // is what gets them crawled and ranked.
   const browse = buildHubs(everything).filter(isIndexable);
+
+  // The topic-page links, as one more dropdown under the filters.
+  const browseNav =
+    browse.length > 0 ? (
+      <details className="group/b rounded-xl border border-neutral-800 bg-white">
+        <summary className="flex cursor-pointer list-none items-center gap-2 rounded-xl px-3 py-2.5 hover:bg-neutral-900 [&::-webkit-details-marker]:hidden">
+          <span className="min-w-0 flex-1">
+            <span className="block text-[13px] font-extrabold text-ink">Browse by topic</span>
+            <span className="block text-xs font-semibold text-neutral-500">Discipline, software, country…</span>
+          </span>
+          <span aria-hidden="true" className="text-neutral-500 transition-transform group-open/b:rotate-180">
+            ▾
+          </span>
+        </summary>
+        <nav aria-label="Browse by topic" className="flex flex-col gap-3 border-t border-neutral-800 px-3 py-3">
+          {GROUPS.map((g) => {
+            const list = browse.filter((h) => h.group === g.key).sort((a, b) => b.count - a.count).slice(0, 6);
+            if (list.length === 0) return null;
+            return (
+              <div key={g.key}>
+                <p className="mb-1.5 text-xs font-black text-ink">{g.title}</p>
+                <ul className="flex flex-wrap gap-1.5">
+                  {list.map((h) => (
+                    <li key={h.slug}>
+                      <a
+                        href={hubPath(h.slug)}
+                        className="inline-flex rounded-full border border-neutral-700 bg-white px-2.5 py-0.5 text-xs font-bold text-neutral-200 transition-colors hover:border-ink hover:text-ink"
+                      >
+                        {h.label}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            );
+          })}
+          <a href="/competitions" className="text-xs font-extrabold text-orange-400 hover:underline">
+            All topic pages →
+          </a>
+        </nav>
+      </details>
+    ) : null;
 
   return (
     <div>
       <JsonLd data={structured} />
 
-      {/* The table on the right; the "Browse by" links in a left column from
-          xl up, pinned to the bottom of the screen, and under the table on
-          smaller screens (it comes second in the markup). */}
-      <div className="flex flex-col gap-10 xl:grid xl:grid-cols-[240px_minmax(0,1fr)] xl:gap-6">
-        <div className="min-w-0 xl:col-start-2 xl:row-start-1">
+      {/* Phones and tablets: every filter folded into one "Filters" dropdown
+          above the list. */}
+      <details className="group/m mb-5 rounded-2xl border border-neutral-800 bg-neutral-900 xl:hidden">
+        <summary className="flex cursor-pointer list-none items-center justify-between px-4 py-3 text-xs font-black uppercase tracking-[0.08em] text-ink [&::-webkit-details-marker]:hidden">
+          <span>
+            Filters
+            {activeFilters > 0 && <span className="ml-2 normal-case tracking-normal text-neutral-500">{activeFilters} on</span>}
+          </span>
+          <span aria-hidden="true" className="text-neutral-500 transition-transform group-open/m:rotate-180">
+            ▾
+          </span>
+        </summary>
+        <div className="flex flex-col gap-2 border-t border-neutral-800 p-3">
+          <FilterBar basePath="/" filters={filters} keep={keep} vertical />
+          {browseNav}
+        </div>
+      </details>
+
+      {/* Wide screens: the filters in a left column that stays in view. */}
+      <div className="xl:grid xl:grid-cols-[264px_minmax(0,1fr)] xl:gap-6">
+        <aside aria-label="Filters" className="hidden xl:block">
+          <div className="sticky top-[calc(var(--site-header-h)+1.5rem)] flex max-h-[calc(100dvh-var(--site-header-h)-var(--site-footer-h)-3rem)] flex-col overflow-y-auto rounded-2xl border border-neutral-800 bg-neutral-900">
+            <div className="flex items-center justify-between px-4 pb-2 pt-3.5">
+              <h2 className={eyebrow}>Filters</h2>
+              {activeFilters > 0 && (
+                <a href={view !== "dated" ? `/?view=${view}` : "/"} className="text-xs font-extrabold text-orange-400 hover:underline">
+                  Reset ({activeFilters})
+                </a>
+              )}
+            </div>
+            <div className="flex flex-col gap-2 px-3 pb-3">
+              <FilterBar basePath="/" filters={filters} keep={keep} vertical />
+              {browseNav}
+            </div>
+          </div>
+        </aside>
+
+        <div className="min-w-0">
           <div className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-3 border-b border-neutral-800 pb-4">
             <h1 className="text-2xl font-black tracking-tight text-ink">3D art competitions &amp; events</h1>
             {/* Plain links, not client-side tabs: each tab is a real URL that
@@ -197,46 +239,6 @@ export default async function HomePage({ searchParams }) {
           )}
         </div>
 
-        {browse.length > 0 && (
-          <aside className="xl:col-start-1 xl:row-start-1 xl:flex xl:flex-col">
-            <nav
-              aria-labelledby="browse-heading"
-              className="rounded-2xl border border-neutral-800 bg-neutral-900 p-4 xl:sticky xl:bottom-[calc(var(--site-footer-h)+1.5rem)] xl:mt-auto xl:max-h-[calc(100dvh-var(--site-header-h)-var(--site-footer-h)-3rem)] xl:overflow-y-auto"
-            >
-              <div className="mb-3 flex items-baseline justify-between gap-3">
-                <h2 id="browse-heading" className={eyebrow}>
-                  Browse by
-                </h2>
-                <a href="/competitions" className="text-xs font-extrabold text-orange-400 hover:underline">
-                  All →
-                </a>
-              </div>
-              <div className="grid gap-x-6 gap-y-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-1">
-                {GROUPS.map((g) => {
-                  const list = browse.filter((h) => h.group === g.key).sort((a, b) => b.count - a.count).slice(0, 6);
-                  if (list.length === 0) return null;
-                  return (
-                    <div key={g.key}>
-                      <p className="mb-1.5 text-[13px] font-black text-ink">{g.title}</p>
-                      <ul className="flex flex-wrap gap-1.5">
-                        {list.map((h) => (
-                          <li key={h.slug}>
-                            <a
-                              href={hubPath(h.slug)}
-                              className="inline-flex rounded-full border border-neutral-700 bg-white px-3 py-1 text-xs font-bold text-neutral-200 transition-colors hover:border-ink hover:text-ink"
-                            >
-                              {h.label}
-                            </a>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  );
-                })}
-              </div>
-            </nav>
-          </aside>
-        )}
       </div>
     </div>
   );

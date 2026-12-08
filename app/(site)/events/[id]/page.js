@@ -13,6 +13,7 @@ import { geographyIconInfo, geographyLabel } from "@/lib/geography";
 import { getApprovedEventById, getApprovedEvents } from "@/lib/queries";
 import { breadcrumbJsonLd, eventDescription, eventImagePath, eventJsonLd, eventPath, eventTitle, realLocation } from "@/lib/seo";
 import { absoluteUrl } from "@/lib/site";
+import { eventImageSrc } from "@/lib/eventImages";
 import { btnPrimary, btnSecondary, eyebrow, textLink } from "@/lib/ui";
 
 export const dynamic = "force-dynamic";
@@ -33,13 +34,14 @@ export async function generateMetadata({ params }) {
   };
 }
 
-function Fact({ label, children }) {
+// A small labelled tag for the secondary details (kind, discipline, software).
+function Tag({ label, children }) {
   if (!children) return null;
   return (
-    <div className="min-w-0">
-      <dt className={eyebrow}>{label}</dt>
-      <dd className="mt-0.5 font-bold text-neutral-200 [overflow-wrap:anywhere]">{children}</dd>
-    </div>
+    <li className="inline-flex items-baseline gap-1.5 rounded-full border border-neutral-800 bg-white px-3 py-1 text-[13px]">
+      <span className="text-[11px] font-black uppercase tracking-[0.06em] text-neutral-500">{label}</span>
+      <span className="font-bold text-neutral-200">{children}</span>
+    </li>
   );
 }
 
@@ -59,6 +61,16 @@ export default async function EventPage({ params }) {
   const { gcal, gcalDeadline } = eventCalendarLinks(e, effectiveEnd(e), absoluteUrl(eventPath(e)));
   const deadlineDays = daysUntil(e.submission_deadline);
   const category = labelFor(EVENT_CATEGORIES, e.category);
+  // The event site's own share picture (lib/eventImages.js), when one is
+  // stored: beside the content on wide screens, in place of the decorative
+  // photo (which is only the fallback), and as a banner above the title on
+  // narrower ones. Both use the same addresses, so it downloads once.
+  const banner = eventImageSrc(e);
+  const pic = banner && {
+    src: ended ? `${banner}&w=800&lo=1` : `${banner}&w=1200`,
+    srcSet: ended ? undefined : `${banner}&w=640 640w, ${banner}&w=1200 1200w`,
+    sizes: "(min-width: 800px) 768px, 100vw",
+  };
 
   // Internal links for readers and crawlers alike: the landing pages this
   // event belongs to, and other open events in the same category.
@@ -66,7 +78,7 @@ export default async function EventPage({ params }) {
   const hubs = hubsForEvent(e, buildHubs(all));
   const related = all
     .filter((o) => o.id !== e.id && o.category === e.category && eventPhase(o) !== "archived")
-    .slice(0, 6);
+    .slice(0, 4);
   const ld = [
     eventJsonLd(e),
     breadcrumbJsonLd([
@@ -74,6 +86,14 @@ export default async function EventPage({ params }) {
       { name: e.title, path: eventPath(e) },
     ]),
   ];
+
+  // One line of the essentials under the title, and the deadline only while it's open.
+  const when =
+    range || (e.event_type === "rolling" ? "Recurring rounds" : e.event_type === "ongoing" ? "Open any time" : "Dates to be announced");
+  const place = realLocation(e) || geographyLabel(e.geography);
+  const deadlineOpen = !ended && e.submission_deadline && deadlineDays >= 0;
+  // One calendar button: the deadline while entries are open, otherwise the event itself.
+  const calendarLink = ended ? null : deadlineOpen && gcalDeadline ? gcalDeadline : gcal;
 
   return (
     <div className="flex items-stretch gap-12">
@@ -85,114 +105,117 @@ export default async function EventPage({ params }) {
           <span>{category}</span>
         </nav>
 
-        <header className="mb-6 border-b border-neutral-800 pb-5">
-          <div className="mb-3">
-            <StatusPill status={status} />
-          </div>
-          <h1 className="text-3xl font-black leading-tight tracking-tight text-ink sm:text-4xl">{e.title}</h1>
-          {e.host && <p className="mt-1.5 font-semibold text-neutral-400">Hosted by {e.host}</p>}
-        </header>
-
-        <section aria-label="Event details" className="flex flex-wrap overflow-hidden rounded-2xl border border-neutral-800 bg-white">
-          <div className={`min-w-0 flex-[2_1_340px] border-t-4 p-5 ${ended ? "border-t-neutral-700" : "border-t-go"}`}>
-            <p className="whitespace-pre-line leading-relaxed text-neutral-300">
-              {e.description || <span className="text-neutral-500">No description provided.</span>}
-            </p>
-            <div className="mt-5 flex flex-wrap gap-2">
-              {e.url && (
-                <a href={e.url} target="_blank" rel="noopener noreferrer" className={btnPrimary}>
-                  Visit the official event page <span aria-hidden="true">↗</span>
-                </a>
-              )}
-              {!ended && gcal && (
-                <a href={gcal} target="_blank" rel="noopener noreferrer" className={btnSecondary}>
-                  Add to Google Calendar
-                </a>
-              )}
-              {!ended && gcalDeadline && deadlineDays >= 0 && (
-                <a href={gcalDeadline} target="_blank" rel="noopener noreferrer" className={btnSecondary}>
-                  Add deadline to calendar
-                </a>
-              )}
-            </div>
-          </div>
-          <dl className="grid flex-[1_1_240px] grid-cols-2 content-start gap-x-4 gap-y-4 bg-neutral-900 p-5 text-[13px]">
-            <div className="col-span-2">
-              <Fact label="When">
-                {range || (e.event_type === "rolling" ? "Rolling — recurring" : e.event_type === "ongoing" ? "Ongoing — no fixed date" : "Dates to be announced")}
-              </Fact>
-            </div>
-            {e.submission_deadline && (
-              <div className="col-span-2">
-                <Fact label="Submission deadline">
-                  {fmtDate(e.submission_deadline)}
-                  {!ended && deadlineDays > 0 && <span className="ml-1.5 text-orange-400">· {deadlineDays} {deadlineDays === 1 ? "day" : "days"} left</span>}
-                  {!ended && deadlineDays === 0 && <span className="ml-1.5 text-orange-400">· today</span>}
-                </Fact>
-              </div>
-            )}
-            <Fact label="Type">{labelFor(EVENT_TYPES, e.event_type)}</Fact>
-            <Fact label="Category">{category}</Fact>
-            <Fact label="Where">
-              <span className="inline-flex items-center gap-1.5">
-                <GeoIcon info={geographyIconInfo(e.geography)} /> {geographyLabel(e.geography)}
-              </span>
-            </Fact>
-            <Fact label="Location">{realLocation(e)}</Fact>
-            <Fact label="Software">{e.software}</Fact>
-          </dl>
-        </section>
-
-        {hubs.length > 0 && (
-          <section aria-labelledby="more-heading" className="mt-8">
-            <h2 id="more-heading" className={`mb-2.5 ${eyebrow}`}>
-              More like this
-            </h2>
-            <ul className="flex flex-wrap gap-2">
-              {hubs.map((h) => (
-                <li key={h.slug}>
-                  <a
-                    href={hubPath(h.slug)}
-                    className="inline-flex items-center gap-2 rounded-full border border-neutral-700 bg-white px-3.5 py-1.5 text-[13px] font-bold text-neutral-200 transition-colors hover:border-ink hover:text-ink"
-                  >
-                    {h.h1}
-                    <span className="text-xs tabular-nums text-neutral-500">{h.count}</span>
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </section>
+        {banner && (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={pic.src}
+            srcSet={pic.srcSet}
+            sizes={pic.sizes}
+            alt=""
+            width={1200}
+            height={630}
+            fetchPriority={ended ? "low" : "high"}
+            decoding="async"
+            className={`mb-5 aspect-[1200/630] w-full rounded-2xl border border-neutral-800 bg-neutral-900 object-cover lg:hidden ${ended ? "opacity-70" : ""}`}
+          />
         )}
 
-        {related.length > 0 && (
-          <section aria-labelledby="related-heading" className="mt-8">
-            <h2 id="related-heading" className={`mb-2.5 ${eyebrow}`}>
-              Other {category} events
+        <header>
+          <StatusPill status={status} />
+          <h1 className="mt-3 text-3xl font-black leading-tight tracking-tight text-ink sm:text-4xl">{e.title}</h1>
+          <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 font-semibold text-neutral-400">
+            <span className="text-neutral-200">{when}</span>
+            <span aria-hidden="true">·</span>
+            <span className="inline-flex items-center gap-1.5">
+              <GeoIcon info={geographyIconInfo(e.geography)} /> {place}
+            </span>
+            {e.host && (
+              <>
+                <span aria-hidden="true">·</span>
+                <span>by {e.host}</span>
+              </>
+            )}
+          </p>
+        </header>
+
+        {deadlineOpen && (
+          <p className="mt-5 flex flex-wrap items-baseline gap-x-2 rounded-xl border-l-4 border-band bg-band/10 px-4 py-2.5 text-sm font-bold text-ink">
+            Entries close {fmtDate(e.submission_deadline)}
+            <span className="text-orange-400">
+              {deadlineDays === 0 ? "today" : `${deadlineDays} ${deadlineDays === 1 ? "day" : "days"} left`}
+            </span>
+          </p>
+        )}
+
+        {(e.url || calendarLink) && (
+          <div className="mt-5 flex flex-wrap gap-2">
+            {e.url && (
+              <a href={e.url} target="_blank" rel="noopener noreferrer" className={btnPrimary}>
+                Official event page <span aria-hidden="true">↗</span>
+              </a>
+            )}
+            {calendarLink && (
+              <a href={calendarLink} target="_blank" rel="noopener noreferrer" className={btnSecondary}>
+                {deadlineOpen && gcalDeadline ? "Add deadline to calendar" : "Add to calendar"}
+              </a>
+            )}
+          </div>
+        )}
+
+        {e.description && (
+          <p className="mt-7 max-w-[65ch] whitespace-pre-line text-[15px] leading-relaxed text-neutral-300">{e.description}</p>
+        )}
+
+        <ul className="mt-6 flex flex-wrap gap-2">
+          <Tag label="Kind">{labelFor(EVENT_TYPES, e.event_type)}</Tag>
+          <Tag label="Discipline">{category}</Tag>
+          <Tag label="Software">{e.software}</Tag>
+        </ul>
+
+        {(related.length > 0 || hubs.length > 0) && (
+          <section aria-labelledby="related-heading" className="mt-10 border-t border-neutral-800 pt-6">
+            <h2 id="related-heading" className={`mb-3 ${eyebrow}`}>
+              More events
             </h2>
-            <ul className="divide-y divide-neutral-800 overflow-hidden rounded-2xl border border-neutral-800 bg-white">
-              {related.map((o) => (
-                <li key={o.id} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5 px-4 py-3">
-                  <a href={eventPath(o)} className="font-extrabold text-ink hover:underline">
-                    {o.title}
-                  </a>
-                  <span className="text-xs font-semibold text-neutral-500">
-                    {[fmtDateRange(o.start_date, o.end_date), geographyLabel(o.geography)].filter(Boolean).join(" · ")}
+            {related.length > 0 && (
+              <ul className="divide-y divide-neutral-800">
+                {related.map((o) => (
+                  <li key={o.id} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5 py-2.5">
+                    <a href={eventPath(o)} className="font-extrabold text-ink hover:underline">
+                      {o.title}
+                    </a>
+                    <span className="text-xs font-semibold text-neutral-500">
+                      {[fmtDateRange(o.start_date, o.end_date), geographyLabel(o.geography)].filter(Boolean).join(" · ")}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {hubs.length > 0 && (
+              <p className="mt-3 text-[13px] font-semibold text-neutral-500">
+                Browse:{" "}
+                {hubs.map((h, i) => (
+                  <span key={h.slug}>
+                    {i > 0 && " · "}
+                    <a href={hubPath(h.slug)} className={textLink}>
+                      {h.h1}
+                    </a>
                   </span>
-                </li>
-              ))}
-            </ul>
+                ))}
+              </p>
+            )}
           </section>
         )}
 
         <p className="mt-8 text-xs text-neutral-500">
-          Spotted something wrong or want this removed?{" "}
+          Spotted something wrong?{" "}
           <a href="/submit" className={textLink}>
-            Send us a query
+            Let us know
           </a>
           .
         </p>
       </article>
-      <SideImage {...imageForId(e.id)} />
+      {pic ? <SideImage {...pic} position="50% 50%" /> : <SideImage {...imageForId(e.id)} />}
     </div>
   );
 }

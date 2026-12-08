@@ -163,15 +163,8 @@ async function getPage(url, locale) {
 }
 
 // ---------- text extraction ----------
-const ENT = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " " };
-const unent = (s) =>
-  s.replace(/&(#x?[0-9a-f]+|\w+);/gi, (m, e) => {
-    if (e[0] === "#") {
-      const n = e[1].toLowerCase() === "x" ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10);
-      return Number.isFinite(n) ? String.fromCodePoint(n) : m;
-    }
-    return ENT[e.toLowerCase()] ?? m;
-  });
+// HTML character references (&rsquo; &amp;rsquo; &#8217; ...) -> characters; see htmlText.js.
+const { decodeEntities: unent, cleanText } = require("./htmlText");
 const textOf = (html) =>
   unent(
     html
@@ -771,12 +764,16 @@ async function runCrawl(options = {}, ctx = {}) {
   // that survived filtering, to keep free-translation quotas small.
   let translatedCount = 0;
   for (const c of accepted) {
+    // Clean text in, clean text out: no leftover HTML codes or tags.
+    c.title = cleanText(c.title, { multiline: false });
+    if (c.host) c.host = cleanText(c.host, { multiline: false });
+    if (c.description) c.description = cleanText(c.description);
     if (!c.description) continue;
     note("Translating descriptions");
     const original = c.description;
     const r = await toEnglish(original, c.htmlLang);
     if (r.translated) {
-      c.description = r.text;
+      c.description = cleanText(r.text);
       c.note += ` Description auto-translated from ${r.from}; original: "${original.slice(0, 300)}"`;
       translatedCount++;
     } else if (r.error) {

@@ -472,7 +472,7 @@ export default function GanttChart({ rows }) {
 
       {selected && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 px-4 py-6 backdrop-blur-[2px]"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-ink/55 px-4 py-6 backdrop-blur-[3px]"
           onClick={() => setSelectedId(null)}
         >
           <div
@@ -480,8 +480,22 @@ export default function GanttChart({ rows }) {
             aria-modal="true"
             aria-labelledby="gantt-modal-title"
             onClick={(e) => e.stopPropagation()}
-            className="flex max-h-full w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-neutral-800 border-t-4 border-t-go bg-white shadow-2xl"
+            className="flex max-h-full w-full max-w-lg flex-col overflow-hidden rounded-3xl border-2 border-ink bg-white shadow-pop"
           >
+            {/* The event site's own picture (lib/eventImages.js), when one is stored. */}
+            {selected.image && (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={selected.image}
+                alt=""
+                width={640}
+                height={336}
+                decoding="async"
+                className={`aspect-[1200/630] max-h-[30vh] w-full shrink-0 border-b border-neutral-800 bg-neutral-900 object-cover ${
+                  selected.phase === "archived" ? "opacity-70" : ""
+                }`}
+              />
+            )}
             <div className="overflow-y-auto p-5 text-sm">
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
