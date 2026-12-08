@@ -4,12 +4,16 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import GeoIcon from "@/components/GeoIcon";
 import Pagination from "@/components/Pagination";
+import { linkColor } from "@/components/LinkCard";
+import { linkDomain } from "@/lib/links";
 import { fieldOptions, STATUS_OPTIONS } from "@/lib/resources";
 import { geographyIconInfo, geographyLabel } from "@/lib/geography";
 import { btnPrimary, btnSm, emptyBox, input, pill, td, th } from "@/lib/ui";
 
 // Status pills in the same palette as the public status pills.
 const STATUS_TONE = { approved: "bg-go-wash", pending: "bg-apricot", rejected: "bg-neutral-800", archived: "bg-neutral-800" };
+// The row's left edge in its status colour, like the public Timeline's.
+const STATUS_EDGE = { approved: "border-l-go", pending: "border-l-apricot", rejected: "border-l-neutral-700", archived: "border-l-neutral-700" };
 const todayIso = () => new Date().toISOString().slice(0, 10);
 // A finished event: its end date (or start date, if it has no end) is before today.
 const isPast = (row) => {
@@ -24,6 +28,45 @@ const PAGE_SIZE = 25;
 // and per-row edit / approve / reject / delete. The server page hands over the
 // rows; after each action router.refresh() re-reads them, and the search and
 // filter state here survives that because the component stays mounted.
+// The title cell: the row's name (linking to its edit page) with a short
+// identifying line under it. Links show their site icon (served by
+// app/api/link-icon) and domain; events their start date and URL's domain.
+function TitleCell({ table, row, name }) {
+  const domain = row.url ? linkDomain(row.url) : null;
+  const icon =
+    table === "links" && domain ? (
+      // eslint-disable-next-line @next/next/no-img-element
+      <img
+        src={`/api/link-icon/${domain}?c=${encodeURIComponent(linkColor(row.category).edge)}`}
+        alt=""
+        width={28}
+        height={28}
+        loading="lazy"
+        className="mt-0.5 h-7 w-7 shrink-0 rounded-lg border border-neutral-800 bg-white object-contain p-0.5"
+      />
+    ) : null;
+  return (
+    <div className="flex items-start gap-2.5">
+      {icon}
+      <div className="min-w-0">
+        <a href={`/admin/${table}/${row.id}`} className="font-extrabold text-ink hover:underline [overflow-wrap:anywhere]">
+          {row[name]}
+        </a>
+        {domain && (
+          <a
+            href={row.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mt-0.5 block truncate text-xs font-semibold text-neutral-500 hover:text-ink hover:underline"
+          >
+            {domain} ↗
+          </a>
+        )}
+      </div>
+    </div>
+  );
+}
+
 export default function ResourceTable({ table, resource, rows }) {
   const router = useRouter();
   const [query, setQuery] = useState("");
@@ -33,6 +76,7 @@ export default function ResourceTable({ table, resource, rows }) {
   const [page, setPage] = useState(1);
 
   const fieldByName = Object.fromEntries(resource.fields.map((f) => [f.name, f]));
+  const columns = table === "links" ? resource.listColumns.filter((c) => c !== "url") : resource.listColumns;
   const needle = query.trim().toLowerCase();
   const visible = rows.filter((r) => {
     if (statusFilter !== "all" && r.status !== statusFilter) return false;
@@ -164,11 +208,13 @@ export default function ResourceTable({ table, resource, rows }) {
           <table className="w-full min-w-[1040px] border-collapse text-sm">
             <thead>
               <tr>
-                {resource.listColumns.map((name) => (
+                {columns.map((name) => (
                   <th
                     key={name}
                     scope="col"
-                    className={`${th} ${fieldByName[name]?.type === "number" ? "text-right" : ""}`}
+                    className={`${th} ${fieldByName[name]?.type === "number" ? "text-right" : ""} ${
+                      name === resource.titleField ? "sticky left-0 z-10 w-[30%] min-w-[240px] max-lg:shadow-[6px_0_8px_-4px_rgb(0_0_0_/_0.12)]" : ""
+                    }`}
                   >
                     {fieldByName[name].label}
                   </th>
@@ -182,18 +228,24 @@ export default function ResourceTable({ table, resource, rows }) {
               {pageRows.map((row, i) => {
                 const busy = busyId === row.id;
                 return (
-                  <tr key={row.id} className="bg-white transition-colors hover:bg-neutral-900">
-                    {resource.listColumns.map((name) => (
+                  <tr
+                    key={row.id}
+                    style={row._image ? { "--row-img": `url("${row._image}")` } : undefined}
+                    className={`transition-colors ${row._image ? "row-img" : "bg-white hover:bg-neutral-900"} ${
+                      row.status === "rejected" || row.status === "archived" ? "text-neutral-400" : ""
+                    }`}
+                  >
+                    {columns.map((name) => (
                       <td
                         key={name}
-                        className={`${cell} ${name === resource.titleField ? "font-extrabold" : ""} ${
-                          fieldByName[name]?.type === "number" ? "text-right tabular-nums" : ""
-                        }`}
+                        className={`${cell} ${
+                          name === resource.titleField
+                            ? `sticky left-0 z-10 border-l-4 max-lg:bg-white max-lg:shadow-[6px_0_8px_-4px_rgb(0_0_0_/_0.12)] ${STATUS_EDGE[row.status] || "border-l-neutral-700"}`
+                            : ""
+                        } ${fieldByName[name]?.type === "number" ? "text-right tabular-nums" : ""}`}
                       >
                         {name === resource.titleField ? (
-                          <a href={`/admin/${table}/${row.id}`} className="text-ink hover:underline">
-                            {row[name]}
-                          </a>
+                          <TitleCell table={table} row={row} name={name} />
                         ) : (
                           display(row, name)
                         )}

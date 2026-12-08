@@ -125,8 +125,7 @@ export default async function SiteLayout({ children }) {
             <span className="flex-1" aria-hidden="true" />
             <a href="/competitions" className="hover:underline">Browse</a>
             <a href="/about" className="hover:underline">About</a>
-            <a href="/privacy" className="hover:underline">Privacy & data</a>
-            <a href="/terms" className="hover:underline">Terms</a>
+            <a href="/terms" className="hover:underline">Terms of Service</a>
             <CookiePrefsLink className="hover:underline" />
           </div>
         </footer>

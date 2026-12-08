@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { requireAdminPage } from "@/lib/adminGuard";
 import { getResource } from "@/lib/resources";
 import { listAll } from "@/lib/adminQueries";
+import { eventImageSrc } from "@/lib/eventImages";
 import ResourceTable from "@/components/admin/ResourceTable";
 import HeadingInfo from "@/components/HeadingInfo";
 
@@ -13,7 +14,12 @@ export default async function AdminResourcePage({ params }) {
   const resource = getResource(table);
   if (!resource) notFound();
 
-  const rows = listAll(table);
+  // Approved events carry their site's stored share picture (lib/eventImages.js),
+  // shown faded behind the row as on the public Timeline. Unapproved rows are
+  // never fetched: nothing is downloaded for a submission nobody has reviewed.
+  const rows = listAll(table).map((r) =>
+    table === "events" && r.status === "approved" ? { ...r, _image: eventImageSrc(r) } : r
+  );
 
   // Participants lives as a plain column on events (see lib/resources.js),
   // not a separate resource — this one-line total is the only aggregate

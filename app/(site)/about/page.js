@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 export const metadata = {
   title: "About",
   description:
-    "What PolyTime is, how events and links get chosen, and how to reach me: a free, independent, hand-curated calendar of 3D art competitions, challenges and conferences.",
+    "About PolyTime: an independent, manually curated directory of 3D art competitions, challenges and conferences, how listings are selected, and how to get in touch.",
   alternates: { canonical: "/about" },
 };
 
@@ -29,70 +29,73 @@ const link = textLink;
 // Plain facts about how the site works, so visitors (and the services that
 // rate new sites) can see who's behind it and how listings are chosen. Keep
 // it true to the code: every listing approved by hand, no paid placements.
-// Written in the curator's own voice (first person).
+// Written in a formal, third-person voice.
 export default function AboutPage() {
   const email = getContactEmail();
 
   return (
     <div className="flex items-stretch gap-12">
     <div className="w-full max-w-3xl shrink-0">
-      <PageHeader title="About PolyTime" description="A free, independent, hand-curated calendar of 3D art events." />
+      <PageHeader title="About PolyTime" description="An independent, curated directory of 3D art competitions, events and resources." />
       <div className={`${panel} p-6`}>
 
-      <Section title="What PolyTime is">
+      <Section title="Overview">
         <p>
-          PolyTime is a free calendar of 3D art competitions, challenges, game jams and conferences from
-          around the world, plus a directory of useful communities, tools, asset libraries and tutorials
-          for 3D artists. The aim is simple: one place to see what&apos;s open now, what&apos;s coming
-          up, and when entries close.
+          PolyTime is a free, independent directory of 3D art competitions, challenges, game jams and
+          industry conferences from around the world, complemented by a curated collection of
+          communities, tools, asset libraries and learning resources for 3D artists. Its purpose is to
+          provide a single, reliable reference for what is open now, what is upcoming, and when
+          submissions close.
         </p>
       </Section>
 
-      <Section title="Who curates it">
+      <Section title="Editorial process">
         <p>
-          PolyTime is curated by me, one person who follows the 3D art scene. I keep an eye on
-          organizers, studios, software makers and art communities, and add the contests and events I
-          think are worth knowing about. Visitors can also{" "}
-          <a href="/submit" className={link}>suggest an event or link</a>.
+          Listings are researched and maintained by an independent curator who follows organizers,
+          studios, software publishers and art communities across the 3D industry. Members of the
+          public are also welcome to <a href="/submit" className={link}>submit an event or resource</a>{" "}
+          for consideration.
         </p>
         <p>
-          <strong className="text-neutral-100">Every listing is chosen and checked by hand.</strong>{" "}
-          Before anything appears on the site, I read the organizer&apos;s own page to confirm the
-          dates, deadlines and details.
-        </p>
-      </Section>
-
-      <Section title="Independent and free">
-        <p>
-          PolyTime is independent. It isn&apos;t run by, or affiliated with, the competitions,
-          organizers or software companies it lists. There are no paid placements: events are ordered
-          by date, not by who pays.
-        </p>
-        <p>
-          Using the site is free and needs no account. Every listing links to the organizer&apos;s own
-          page; always check the official rules, prizes and deadlines there before entering.
+          <strong className="text-neutral-100">Every listing is reviewed manually before publication.</strong>{" "}
+          Dates, deadlines and key details are verified against the organizer&apos;s official
+          materials, and listings are updated or archived as events conclude.
         </p>
       </Section>
 
-      <Section title="Corrections and contact">
+      <Section title="Independence">
         <p>
-          Spotted a mistake, an event that&apos;s been cancelled, or something that shouldn&apos;t be
-          listed? Let me know through the <a href="/submit" className={link}>Query tab on the submit page</a>
+          PolyTime is not owned by, operated by or affiliated with any of the competitions,
+          organizers or software companies it features. There are no sponsored or paid placements;
+          events are ordered by date alone.
+        </p>
+        <p>
+          The service is free to use and requires no account. Each listing links to the
+          organizer&apos;s official page, which remains the authoritative source for rules, prizes and
+          deadlines.
+        </p>
+      </Section>
+
+      <Section title="Contact">
+        <p>
+          To report an inaccuracy, a cancelled event, or a listing that should be removed, please use
+          the <a href="/submit" className={link}>Query tab on the submission page</a>
           {email ? (
             <>
               {" "}
-              or by emailing{" "}
-              <a href={mailto(email, { subject: "PolyTime: question" })} className={link}>
+              or email{" "}
+              <a href={mailto(email, { subject: "PolyTime: enquiry" })} className={link}>
                 {email}
               </a>
             </>
           ) : null}
-          . I read every message, and removal requests are acted on.
+          . All enquiries are reviewed, and removal requests are actioned promptly.
         </p>
         <p>
-          How the site handles data and cookies is explained on the{" "}
-          <a href="/privacy" className={link}>Privacy &amp; data</a> page, and the rules for using
-          it on the <a href="/terms" className={link}>Terms of use</a> page.
+          Use of the site is governed by the{" "}
+          <a href="/terms" className={link}>Terms of Service</a>, which include the{" "}
+          <a href="/terms#privacy" className={link}>Privacy Policy</a> and{" "}
+          <a href="/terms#cookies" className={link}>Cookie Policy</a>.
         </p>
       </Section>
       </div>

@@ -57,13 +57,12 @@ export default function CookieConsent() {
       <div className="mx-auto max-w-[1360px]">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <p className="max-w-2xl text-sm font-semibold text-neutral-300">
-            With your OK, PolyTime remembers which pages you visit and a rough location from your
-            network, to help us see what&apos;s useful. Nothing is shared with anyone else, and
-            nothing is recorded unless you say yes.{" "}
-            <a href="/privacy" className={textLink}>
-              Read more
+            We use a strictly necessary cookie to remember your preference. With your consent, we also
+            use an optional first-party cookie to measure page visits and approximate region, which
+            helps us improve PolyTime. No data is shared with third parties.{" "}
+            <a href="/terms#cookies" className={textLink}>
+              Cookie Policy
             </a>
-            .
           </p>
           <div className="flex shrink-0 gap-2">
             <button
@@ -71,14 +70,14 @@ export default function CookieConsent() {
               type="button"
               className={btnSecondary}
             >
-              Decline
+              Reject optional
             </button>
             <button
               onClick={accept}
               type="button"
               className={btnPrimary}
             >
-              Accept
+              Accept all
             </button>
           </div>
         </div>

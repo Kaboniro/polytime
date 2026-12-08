@@ -47,7 +47,7 @@ export default async function ActivityPage({ searchParams }) {
           Visitors who accepted the cookie banner — a fraction of total traffic, not all of it. Nothing here
           is tied to a name or account, only a random id. Times are UTC. A <em>session</em> is one visitor's
           run of page views with no gap over 30 minutes; a <em>bounce</em> is a session of a single page. See{" "}
-          <a href="/privacy" className="font-bold text-orange-400 hover:underline">/privacy</a> for what's collected.
+          <a href="/terms#privacy" className="font-bold text-orange-400 hover:underline">the Privacy Policy</a> for what's collected.
         </HeadingInfo>
       </div>
 

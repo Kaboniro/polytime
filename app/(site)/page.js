@@ -129,7 +129,7 @@ export default async function HomePage({ searchParams }) {
           .map(eventJsonLd)
       : [];
 
-  // "Browse by" links to the landing pages (lib/landing.js) under the table:
+  // "Browse by" links to the landing pages (lib/landing.js) beside the table:
   // the home page is the site's strongest page, so linking the hubs from it
   // is what gets them crawled and ranked.
   const browse = buildHubs(everything).filter(isIndexable);
@@ -138,7 +138,11 @@ export default async function HomePage({ searchParams }) {
     <div>
       <JsonLd data={structured} />
 
-        <div className="min-w-0">
+      {/* The table on the right; the "Browse by" links in a left column from
+          xl up, pinned to the bottom of the screen, and under the table on
+          smaller screens (it comes second in the markup). */}
+      <div className="flex flex-col gap-10 xl:grid xl:grid-cols-[240px_minmax(0,1fr)] xl:gap-6">
+        <div className="min-w-0 xl:col-start-2 xl:row-start-1">
           <div className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-3 border-b border-neutral-800 pb-4">
             <h1 className="text-2xl font-black tracking-tight text-ink">3D art competitions &amp; events</h1>
             {/* Plain links, not client-side tabs: each tab is a real URL that
@@ -187,23 +191,27 @@ export default async function HomePage({ searchParams }) {
             <EmptyState>No {viewInfo.label.toLowerCase()} events match these filters.</EmptyState>
           ) : (
             <>
-              {/* key: a new page of rows starts with its first row selected. */}
               <EventTable key={`${view}-${page}`} rows={pageRows} />
               <Pagination page={page} totalPages={totalPages} basePath="/" query={{ ...pageQuery, ...keep }} />
             </>
           )}
+        </div>
 
-          {browse.length > 0 && (
-            <nav aria-labelledby="browse-heading" className="mt-10 border-t border-neutral-800 pt-6">
+        {browse.length > 0 && (
+          <aside className="xl:col-start-1 xl:row-start-1 xl:flex xl:flex-col">
+            <nav
+              aria-labelledby="browse-heading"
+              className="rounded-2xl border border-neutral-800 bg-neutral-900 p-4 xl:sticky xl:bottom-[calc(var(--site-footer-h)+1.5rem)] xl:mt-auto xl:max-h-[calc(100dvh-var(--site-header-h)-var(--site-footer-h)-3rem)] xl:overflow-y-auto"
+            >
               <div className="mb-3 flex items-baseline justify-between gap-3">
                 <h2 id="browse-heading" className={eyebrow}>
                   Browse by
                 </h2>
                 <a href="/competitions" className="text-xs font-extrabold text-orange-400 hover:underline">
-                  All categories →
+                  All →
                 </a>
               </div>
-              <div className="grid gap-x-6 gap-y-4 sm:grid-cols-2 lg:grid-cols-3">
+              <div className="grid gap-x-6 gap-y-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-1">
                 {GROUPS.map((g) => {
                   const list = browse.filter((h) => h.group === g.key).sort((a, b) => b.count - a.count).slice(0, 6);
                   if (list.length === 0) return null;
@@ -227,8 +235,9 @@ export default async function HomePage({ searchParams }) {
                 })}
               </div>
             </nav>
-          )}
-        </div>
+          </aside>
+        )}
+      </div>
     </div>
   );
 }

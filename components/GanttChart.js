@@ -206,6 +206,25 @@ function MonthList({ rows, monthStart, monthEnd, onOpen }) {
 }
 
 
+// A tall, slim arrow button down the calendar's side; the arrow itself stays
+// in view (sticky) while a long month scrolls past.
+function MonthArrow({ dir, onClick }) {
+  const label = dir === "prev" ? "Previous month" : "Next month";
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-label={label}
+      title={label}
+      className="group flex w-9 shrink-0 justify-center rounded-2xl border border-neutral-800 bg-white text-neutral-400 transition-colors hover:border-ink hover:bg-neutral-900 hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 sm:w-11"
+    >
+      <span aria-hidden="true" className="sticky top-1/2 my-6 self-start text-2xl font-black leading-none">
+        {dir === "prev" ? "‹" : "›"}
+      </span>
+    </button>
+  );
+}
+
 export default function GanttChart({ rows }) {
   const [currentMonth, setCurrentMonth] = useState(() => startOfMonth(new Date()));
   const [selectedId, setSelectedId] = useState(null);
@@ -262,15 +281,9 @@ export default function GanttChart({ rows }) {
       <div className="min-w-0">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-neutral-800 pb-4">
           <div className="flex items-center gap-2">
-            <button type="button" onClick={() => setCurrentMonth((m) => subMonths(m, 1))} aria-label="Previous month" className={btnIcon}>
-              ‹
-            </button>
-            <h2 className="min-w-[11ch] text-center text-2xl font-black tracking-tight text-ink" aria-live="polite">
+            <h2 className="min-w-[11ch] text-2xl font-black tracking-tight text-ink" aria-live="polite">
               {format(currentMonth, "MMMM yyyy")}
             </h2>
-            <button type="button" onClick={() => setCurrentMonth((m) => addMonths(m, 1))} aria-label="Next month" className={btnIcon}>
-              ›
-            </button>
             <button type="button" onClick={() => setCurrentMonth(startOfMonth(new Date()))} className={btnSecondary}>
               Today
             </button>
@@ -319,6 +332,10 @@ export default function GanttChart({ rows }) {
           </p>
         )}
 
+        {/* Previous / next month on the calendar's left and right edges. */}
+        <div className="flex items-stretch gap-2 sm:gap-3">
+          <MonthArrow dir="prev" onClick={() => setCurrentMonth((m) => subMonths(m, 1))} />
+          <div className="min-w-0 flex-1">
         {view === "list" ? (
           <MonthList rows={visibleRows} monthStart={monthStart} monthEnd={monthEnd} onOpen={open} />
         ) : (
@@ -336,9 +353,9 @@ export default function GanttChart({ rows }) {
               </span>
             </p>
 
-            <div className="overflow-x-auto rounded-2xl border border-neutral-800 bg-white">
+            <div className="overflow-hidden rounded-2xl border border-neutral-800 bg-white">
               <div
-                className="flex min-w-[640px] flex-col"
+                className="flex flex-col"
                 style={{
                   height: "60vh",
                   minHeight: 30 + weeks.reduce((sum, w) => sum + DATE_ROW_H + Math.max(w.height, LANE_H) + 6, 0),
@@ -437,6 +454,9 @@ export default function GanttChart({ rows }) {
             </div>
           </>
         )}
+          </div>
+          <MonthArrow dir="next" onClick={() => setCurrentMonth((m) => addMonths(m, 1))} />
+        </div>
 
         {visibleRows.length === 0 && (
           <EmptyState className="mt-3">
