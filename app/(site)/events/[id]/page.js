@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import GeoIcon from "@/components/GeoIcon";
 import JsonLd from "@/components/JsonLd";
-import SideImage, { imageForId } from "@/components/SideImage";
+import { imageForId } from "@/components/SideImage";
 import StatusPill from "@/components/StatusPill";
 import { eventCalendarLinks } from "@/lib/calendarLinks";
 import { EVENT_CATEGORIES, EVENT_TYPES, labelFor } from "@/lib/constants";
@@ -95,31 +95,36 @@ export default async function EventPage({ params }) {
   // One calendar button: the deadline while entries are open, otherwise the event itself.
   const calendarLink = ended ? null : deadlineOpen && gcalDeadline ? gcalDeadline : gcal;
 
+  // The hero's background: the event's own picture, else a decorative photo.
+  const fallback = imageForId(e.id);
+  const hero = pic || { src: fallback.src, position: fallback.position };
+
   return (
-    <div className="flex items-stretch gap-12">
-      <article className="w-full max-w-3xl shrink-0">
-        <JsonLd data={ld} />
-        <nav aria-label="Breadcrumb" className="mb-4 text-xs font-bold text-neutral-500">
-          <a href="/" className="hover:text-ink hover:underline">All events</a>
-          <span aria-hidden="true"> / </span>
-          <span>{category}</span>
-        </nav>
+    <article>
+      <JsonLd data={ld} />
+      <nav aria-label="Breadcrumb" className="mb-4 text-xs font-bold text-neutral-500">
+        <a href="/" className="hover:text-ink hover:underline">All events</a>
+        <span aria-hidden="true"> / </span>
+        <span>{category}</span>
+      </nav>
 
-        {banner && (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={pic.src}
-            srcSet={pic.srcSet}
-            sizes={pic.sizes}
-            alt=""
-            width={1200}
-            height={630}
-            fetchPriority={ended ? "low" : "high"}
-            decoding="async"
-            className={`mb-5 aspect-[1200/630] w-full rounded-2xl border border-neutral-800 bg-neutral-900 object-cover lg:hidden ${ended ? "opacity-70" : ""}`}
-          />
-        )}
-
+      {/* Hero: the picture fills the background, the essentials sit on a borderless frosted card. */}
+      <section className="relative isolate overflow-hidden rounded-3xl bg-neutral-900">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={hero.src}
+          srcSet={hero.srcSet}
+          sizes={hero.srcSet ? "(min-width: 1400px) 1360px, 100vw" : undefined}
+          alt=""
+          width={1200}
+          height={630}
+          fetchPriority={ended ? "low" : "high"}
+          decoding="async"
+          className={`absolute inset-0 -z-10 h-full w-full object-cover ${ended ? "opacity-70 grayscale" : ""}`}
+          style={{ objectPosition: hero.position || "50% 50%" }}
+        />
+        <div className="flex min-h-[380px] items-end p-3 pt-40 sm:min-h-[460px] sm:p-8 sm:pt-48">
+          <div className="w-full max-w-2xl rounded-2xl bg-white/90 p-5 shadow-2xl shadow-black/25 backdrop-blur-md sm:p-8">
         <header>
           <StatusPill status={status} />
           <h1 className="mt-3 text-3xl font-black leading-tight tracking-tight text-ink sm:text-4xl">{e.title}</h1>
@@ -161,19 +166,33 @@ export default async function EventPage({ params }) {
             )}
           </div>
         )}
+          </div>
+        </div>
+      </section>
 
-        {e.description && (
-          <p className="mt-7 max-w-[65ch] whitespace-pre-line text-[15px] leading-relaxed text-neutral-300">{e.description}</p>
-        )}
+      <div className="mt-8 grid gap-10 lg:grid-cols-[minmax(0,1fr)_340px]">
+        <div>
+          {e.description && (
+            <p className="max-w-[65ch] whitespace-pre-line text-[15px] leading-relaxed text-neutral-300">{e.description}</p>
+          )}
 
-        <ul className="mt-6 flex flex-wrap gap-2">
-          <Tag label="Kind">{labelFor(EVENT_TYPES, e.event_type)}</Tag>
-          <Tag label="Discipline">{category}</Tag>
-          <Tag label="Software">{e.software}</Tag>
-        </ul>
+          <ul className={`${e.description ? "mt-6" : ""} flex flex-wrap gap-2`}>
+            <Tag label="Kind">{labelFor(EVENT_TYPES, e.event_type)}</Tag>
+            <Tag label="Discipline">{category}</Tag>
+            <Tag label="Software">{e.software}</Tag>
+          </ul>
+
+          <p className="mt-8 text-xs text-neutral-500">
+            Spotted something wrong?{" "}
+            <a href="/submit" className={textLink}>
+              Let us know
+            </a>
+            .
+          </p>
+        </div>
 
         {(related.length > 0 || hubs.length > 0) && (
-          <section aria-labelledby="related-heading" className="mt-10 border-t border-neutral-800 pt-6">
+          <section aria-labelledby="related-heading" className="border-t border-neutral-800 pt-6 lg:border-t-0 lg:pt-0">
             <h2 id="related-heading" className={`mb-3 ${eyebrow}`}>
               More events
             </h2>
@@ -206,16 +225,7 @@ export default async function EventPage({ params }) {
             )}
           </section>
         )}
-
-        <p className="mt-8 text-xs text-neutral-500">
-          Spotted something wrong?{" "}
-          <a href="/submit" className={textLink}>
-            Let us know
-          </a>
-          .
-        </p>
-      </article>
-      {pic ? <SideImage {...pic} position="50% 50%" /> : <SideImage {...imageForId(e.id)} />}
-    </div>
+      </div>
+    </article>
   );
 }
