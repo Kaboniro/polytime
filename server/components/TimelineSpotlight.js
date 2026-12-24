@@ -16,7 +16,7 @@ const KIND = {
 function Countdown({ days }) {
   if (days == null || days < 0) return null;
   const text = days === 0 ? "Closes today" : days === 1 ? "1 day left" : `${days} days left`;
-  return <span className="font-black text-orange-400">{text}</span>;
+  return <span className="font-medium text-teal-ink">{text}</span>;
 }
 
 // The event site's own picture (resized, see lib/eventImages.js), or a
@@ -88,15 +88,15 @@ export default function TimelineSpotlight({ items }) {
       >
         <div className="flex items-start justify-between gap-4 px-6 pb-2 pt-5">
           <div className="min-w-0">
-            <p className="flex items-center gap-2 text-[11px] font-black uppercase tracking-[0.08em] text-neutral-500">
+            <p className="flex items-center gap-2 text-xs font-medium text-neutral-500">
               <span className="flex gap-1" aria-hidden="true">
                 <span className="h-2 w-2 rounded-full bg-band" />
                 <span className="h-2 w-2 rounded-full bg-go" />
-                <span className="h-2 w-2 rounded-full bg-apricot" />
+                <span className="h-2 w-2 rounded-full bg-teal" />
               </span>
               Spotlight
             </p>
-            <h2 id="spotlight-title" className="mt-1 text-2xl font-black leading-tight tracking-tight text-ink">
+            <h2 id="spotlight-title" className="mt-1 text-[22px] font-medium leading-tight tracking-tight text-ink">
               Worth a look right now
             </h2>
           </div>
@@ -120,12 +120,12 @@ export default function TimelineSpotlight({ items }) {
                   </span>
                   <span className="flex min-w-0 flex-col gap-1.5 p-4">
                     <span
-                      className="w-fit rounded-full px-2.5 py-0.5 text-[10px] font-black uppercase tracking-[0.06em]"
+                      className="w-fit rounded-full px-2.5 py-0.5 text-[11px] font-medium"
                       style={{ backgroundColor: kind.bg, color: kind.fg }}
                     >
                       {kind.label}
                     </span>
-                    <span className="line-clamp-2 font-black leading-snug text-ink group-hover:underline">{it.title}</span>
+                    <span className="line-clamp-2 font-medium leading-snug text-ink group-hover:underline">{it.title}</span>
                     <span className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[13px] font-semibold text-neutral-400">
                       {it.meta && <span>{it.meta}</span>}
                       <Countdown days={it.daysLeft} />
