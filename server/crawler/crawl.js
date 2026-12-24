@@ -447,6 +447,7 @@ function build(page, locale, via, hintDate) {
 // ---------- discovery ----------
 // Search engines only understand day / week / month / year windows.
 function timeRange() {
+  if (opts.anyTime) return null;
   const d = opts.recencyDays;
   if (!d) return "year";
   return d <= 1 ? "day" : d <= 7 ? "week" : d <= 31 ? "month" : "year";
@@ -516,7 +517,8 @@ async function searxSearchPage(query, locale, pageno, forcedEngine) {
 async function searxOnce(query, locale, engine, pageno = 1) {
   const base = process.env.SEARXNG_URL.replace(/\/$/, "");
   const lang = locale.country === "TW" ? "zh-TW" : locale.lang === "zh" ? "zh-CN" : locale.lang;
-  const params = new URLSearchParams({ q: query, format: "json", language: lang, time_range: timeRange(), safesearch: "0", pageno: String(pageno) });
+  const params = new URLSearchParams({ q: query, format: "json", language: lang, safesearch: "0", pageno: String(pageno) });
+  if (timeRange()) params.set("time_range", timeRange());
   if (engine) params.set("engines", engine);
   await politeWait(new URL(base).host);
   const res = await ufetch(`${base}/search?${params}`, {
@@ -544,7 +546,8 @@ async function braveSearch(query, locale) {
 async function braveSearchPage(query, locale, page) {
   const key = process.env.BRAVE_API_KEY;
   const FRESH = { day: "pd", week: "pw", month: "pm", year: "py" };
-  const base = new URLSearchParams({ q: query, count: "20", freshness: FRESH[timeRange()] });
+  const base = new URLSearchParams({ q: query, count: "20" });
+  if (timeRange()) base.set("freshness", FRESH[timeRange()]);
   if (page) base.set("offset", String(page));
   const tuned = new URLSearchParams(base);
   if (BRAVE_COUNTRIES.has(locale.country)) tuned.set("country", locale.country);
@@ -616,6 +619,109 @@ function resetRunState() {
   staleSkipped = 0;
 }
 
+// ---------- link suggestions (Links page) ----------
+// Sites that are never a useful "link" on their own: search engines, social
+// feeds, shops, encyclopedias, blogs-of-everything. Reddit is allowed, but only
+// as a subreddit (/r/name).
+const LINK_SKIP = /(^|\.)(google|bing|duckduckgo|yahoo|youtube|youtu|facebook|instagram|x|twitter|tiktok|pinterest|linkedin|wikipedia|wikimedia|medium|quora|amazon|ebay|aliexpress|etsy|apple|microsoft|github|stackoverflow|stackexchange|fandom|tumblr|blogspot|wordpress|substack|forbes|techradar|pcmag|cnet|zdnet|creativebloq|g2|capterra|softonic|filehippo|alternativeto|producthunt|indeed|glassdoor)\.[a-z.]+$/i;
+
+function siteOf(url) {
+  let u;
+  try {
+    u = new URL(url);
+  } catch {
+    return null;
+  }
+  if (!/^https?:$/.test(u.protocol)) return null;
+  const host = u.hostname.replace(/^www\./, "").toLowerCase();
+  if (/(^|\.)reddit\.com$/.test(host)) {
+    const sub = u.pathname.match(/^\/r\/([A-Za-z0-9_]+)/)?.[1];
+    return sub ? { key: `reddit.com/r/${sub.toLowerCase()}`, url: `https://www.reddit.com/r/${sub}/` } : null;
+  }
+  if (LINK_SKIP.test(host)) return null;
+  return { key: host, url: `${u.protocol}//${u.hostname}/` };
+}
+
+const linkKeyOf = (url) => siteOf(url)?.key || null;
+
+// Searches config.linkSearch queries (any date), keeps each result's site home
+// page, and files the new, 3D-related ones as pending links for review.
+async function discoverLinks(db, provider, { log, note }) {
+  const cfg = config.linkSearch;
+  if (!cfg?.queries?.length || !provider) return { searches: 0, added: 0, found: [] };
+  const en = config.locales.find((l) => l.country === "US") || { country: "US", lang: "en", acceptLanguage: "en-US,en;q=0.9" };
+  const known = new Set(db.prepare("SELECT url FROM links").all().map((r) => linkKeyOf(r.url)).filter(Boolean));
+  const saved = { anyTime: opts.anyTime, pagesPerQuery: opts.pagesPerQuery, maxPages: opts.maxPages };
+  opts.anyTime = true;
+  opts.pagesPerQuery = 1;
+  opts.maxPages = pagesFetched + (cfg.pageBudget || 60);
+  const max = cfg.maxPerRun || 12;
+  const found = [];
+  let searches = 0;
+  try {
+    // Start somewhere different each day, so every category gets its turn
+    // across runs instead of the first few queries always filling the quota.
+    const day = Math.floor(Date.now() / 86400000);
+    const start = (day * Math.max(1, Math.floor(max / (cfg.perQuery || 2)))) % cfg.queries.length;
+    const order = [...cfg.queries.slice(start), ...cfg.queries.slice(0, start)];
+    for (const { category, q } of order) {
+      if (found.length >= max) break;
+      note(`Looking for links: ${q}`);
+      let results = [];
+      try {
+        results = await provider.run(q, en);
+        searches++;
+      } catch (e) {
+        log(`link search "${q}" failed: ${e.message}`);
+        continue;
+      }
+      let taken = 0;
+      for (const r of results) {
+        if (found.length >= max || taken >= (cfg.perQuery || 2)) break;
+        const site = siteOf(r.url);
+        if (!site || known.has(site.key)) continue;
+        known.add(site.key); // whatever happens, don't look at this site again this run
+        const page = await getPage(site.url, en);
+        if (!page.ok) continue;
+        const html = page.html;
+        const text = textOf(html).slice(0, 20000);
+        THREE_D.lastIndex = 0;
+        const hits = count(THREE_D, text);
+        THREE_D.lastIndex = 0;
+        if (hits < 5 || KITCHEN.test(text)) continue;
+        // The Links page is in English; skip sites whose home page isn't.
+        const lang = html.match(/<html[^>]*\slang=["']?([a-z]{2})/i)?.[1]?.toLowerCase();
+        if (lang && lang !== "en") continue;
+        const rawTitle = meta(html, "og:site_name") || unent(html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1] || "") || site.key;
+        // "Poly Haven | Free HDRIs…" -> "Poly Haven"; "Chaos: Industry-leading…" -> "Chaos"
+        let title = cleanText(rawTitle.split(/\s+[|·–—-]\s+/)[0], { multiline: false });
+        if (/^[^:]{2,30}:\s.{15,}/.test(title)) title = title.split(":")[0];
+        if (title.replace(/[^\p{L}]/gu, "").length < 3) title = site.key; // "3D" says nothing; use the domain
+        title = title.slice(0, 80);
+        const description = cleanText(meta(html, "og:description") || meta(html, "description")).slice(0, 300);
+        if (!title) continue;
+        found.push({ title, url: site.url, description: description || null, category, note: `Found by the crawler via search "${q}".` });
+        taken++;
+      }
+    }
+  } finally {
+    Object.assign(opts, saved);
+  }
+  let added = 0;
+  if (!opts.dry && found.length) {
+    const insert = db.prepare(
+      "INSERT INTO links (title, url, description, category, status, submitted_by, submitter_note) VALUES (@title, @url, @description, @category, 'pending', 'crawler', @note)"
+    );
+    for (const l of found) {
+      insert.run(l);
+      added++;
+    }
+  }
+  log(`\n${found.length} link suggestion(s)${opts.dry ? " (dry run, not written)" : `, ${added} added to the review queue`}:`);
+  for (const l of found) log(` [${l.category}] ${l.title} · ${l.url}`);
+  return { searches, added, found: found.map(({ title, url, category }) => ({ title, url, category })) };
+}
+
 // Runs one full crawl. Returns stats; never publishes anything — rows are
 // inserted as status 'pending' for the admin review queue.
 //   options: { dry, only: ['KR'], maxPages, minConfidence }
@@ -645,6 +751,10 @@ async function runCrawl(options = {}, ctx = {}) {
   let searches = 0;
 
   const provider = searchProvider();
+  if (opts.linksOnly) {
+    const links = await discoverLinks(db, provider, { log, note });
+    return { pages: pagesFetched, searches: links.searches, candidates: 0, added: 0, linksAdded: links.added, links: links.found, unreachable: [...problems].map(([host, why]) => ({ host, why })), found: [] };
+  }
   let searchFailures = 0;
   const adapterCandidates = []; // finished candidates from structured calendars (no page fetch needed)
   if (provider) {
@@ -798,6 +908,15 @@ async function runCrawl(options = {}, ctx = {}) {
     log("\nDry run — nothing written.");
   }
 
+  let links = { searches: 0, added: 0, found: [] };
+  if (opts.links !== false) {
+    try {
+      links = await discoverLinks(db, provider, { log, note });
+    } catch (e) {
+      log(`link suggestions failed: ${e.message}`);
+    }
+  }
+
   if (problems.size) {
     log(`\n${problems.size} site(s) could not be read:`);
     for (const [host, why] of problems) log(` - ${host}: ${why}`);
@@ -806,9 +925,11 @@ async function runCrawl(options = {}, ctx = {}) {
 
   return {
     pages: pagesFetched,
-    searches,
+    searches: searches + links.searches,
     candidates: accepted.length,
     added,
+    linksAdded: links.added,
+    links: links.found,
     unreachable: [...problems].map(([host, why]) => ({ host, why })),
     found: accepted.slice(0, 20).map((c) => ({ title: c.title, url: c.url, confidence: c.confidence, geography: c.geography })),
   };
@@ -825,6 +946,8 @@ if (require.main === module) {
   );
   runCrawl({
     dry: Boolean(args["dry-run"]),
+    ...(args["no-links"] ? { links: false } : {}),
+    ...(args["links-only"] ? { linksOnly: true } : {}),
     only: args.locales ? String(args.locales).toUpperCase().split(",") : null,
     maxPages: Number(args["max-pages"]) || 300,
     minConfidence: Number(args["min-confidence"]) || 70,

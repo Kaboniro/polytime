@@ -6,7 +6,7 @@
 // admin dashboard reads. The dashboard can also pause it or ask for a run
 // right now by setting flags in the same table; the daemon polls them.
 //
-// Everything it finds is inserted as a *pending* event (the review queue).
+// Everything it finds is inserted as a *pending* event or link (the review queue).
 const { DatabaseSync } = require("node:sqlite");
 const path = require("path");
 const fs = require("fs");
@@ -111,9 +111,9 @@ async function start() {
         }
       );
       db.prepare("UPDATE crawler_runs SET finished_at = ?, status = 'ok', pages = ?, searches = ?, candidates = ?, added = ?, summary = ? WHERE id = ?").run(
-        nowIso(), stats.pages, stats.searches, stats.candidates, stats.added, JSON.stringify({ found: stats.found, unreachable: stats.unreachable }), runId
+        nowIso(), stats.pages, stats.searches, stats.candidates, stats.added, JSON.stringify({ found: stats.found, links: stats.links, linksAdded: stats.linksAdded, unreachable: stats.unreachable }), runId
       );
-      say(`run ${runId} done: ${stats.pages} pages, ${stats.added} added to the review queue.`);
+      say(`run ${runId} done: ${stats.pages} pages, ${stats.added} event(s) and ${stats.linksAdded || 0} link(s) added to the review queue.`);
       setState({ state: "idle", current_note: null, next_run_at: later(schedule.intervalMinutes * 60000 * (0.9 + Math.random() * 0.2)) });
     } catch (e) {
       db.prepare("UPDATE crawler_runs SET finished_at = ?, status = 'error', error = ? WHERE id = ?").run(nowIso(), String(e.message || e).slice(0, 500), runId);
