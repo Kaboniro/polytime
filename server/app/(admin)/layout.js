@@ -40,27 +40,29 @@ export default async function AdminLayout({ children }) {
 
   return (
     <html lang="en" className={nunito.variable}>
-      <body className="min-h-screen bg-neutral-950 text-neutral-100 antialiased">
-        {/* The same grapefruit-pink band as the public header, so the panel
-            reads as part of the same site; the ink "Admin" tag marks where
-            you are. Pinned to the top while scrolling: one 72px row from xl
-            up, and below that logo + actions on the first row with the tabs
-            under them (scrolling sideways if they don't fit). Its height is
-            --admin-header-h (app/globals.css) — keep the two in step. */}
-        <header className="sticky top-0 z-40 bg-band text-ink">
-          <div className="mx-auto grid max-w-[1760px] grid-cols-[1fr_auto] items-center gap-x-3 gap-y-2 px-4 py-2.5 sm:px-8 xl:h-[72px] xl:grid-cols-[1fr_auto_1fr] xl:gap-x-4 xl:py-0">
-            <a href={authed ? "/admin" : "/"} className="flex items-center gap-2 text-xl font-black tracking-tight">
-              <HexClockLogo size={28} />
-              PolyTime
-              <span className="rounded-full bg-white px-2.5 py-0.5 text-[11px] font-black uppercase tracking-[0.08em] text-ink">Admin</span>
+      <body className="min-h-screen bg-page text-neutral-100 antialiased">
+        {/* The same white bar as the public header, with a teal "Admin" tag.
+            Pinned to the top: one 72px row from xl up; below that logo +
+            actions on the first row and the tabs under them (scrolling
+            sideways if they don't fit). Its height is --admin-header-h
+            (app/globals.css) — keep the two in step. */}
+        <header className="sticky top-0 z-40 border-b border-neutral-800 bg-white text-ink">
+          <div className="mx-auto grid max-w-[1760px] grid-cols-[1fr_auto] items-center gap-x-3 px-4 pt-3 sm:px-8 xl:h-[72px] xl:grid-cols-[auto_1fr_auto] xl:gap-x-10 xl:pt-0">
+            <a href={authed ? "/admin" : "/"} className="flex items-center gap-2 text-[17px] tracking-tight text-ink">
+              <HexClockLogo size={26} />
+              <span>
+                <span className="font-normal">Poly</span>
+                <span className="font-semibold">Time</span>
+              </span>
+              <span className="rounded-md bg-go-wash px-2 py-0.5 text-[11px] font-medium text-teal-ink">Admin</span>
             </a>
             {authed && (
               <div className="col-span-2 -mx-4 [overflow-x:auto] px-4 max-xl:order-last xl:col-span-1 xl:mx-0 xl:[overflow-x:visible] xl:px-0">
                 <NavLinks items={ADMIN_NAV} />
               </div>
             )}
-            <div className="flex items-center gap-1 justify-self-end">
-              <a href="/" className="whitespace-nowrap rounded-full px-3 py-2 text-[13px] font-extrabold text-ink transition-colors hover:bg-ink/10">
+            <div className="flex items-center gap-2 justify-self-end">
+              <a href="/" className="whitespace-nowrap rounded-xl px-3 py-2 text-[13px] text-neutral-500 transition-colors hover:text-ink">
                 <span className="sm:hidden">Site</span>
                 <span className="max-sm:hidden">Public site</span> ↗
               </a>

@@ -33,8 +33,17 @@ const PAGE_SIZE = 25;
 // app/api/link-icon) and domain; events their start date and URL's domain.
 function TitleCell({ table, row, name }) {
   const domain = row.url ? linkDomain(row.url) : null;
-  const icon =
-    table === "links" && domain ? (
+  const icon = row._image ? (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src={row._image}
+      alt=""
+      width={56}
+      height={36}
+      loading="lazy"
+      className="mt-0.5 h-9 w-14 shrink-0 rounded-lg object-cover"
+    />
+  ) : table === "links" && domain ? (
       // eslint-disable-next-line @next/next/no-img-element
       <img
         src={`/api/link-icon/${domain}?c=${encodeURIComponent(linkColor(row.category).edge)}`}
@@ -156,7 +165,7 @@ export default function ResourceTable({ table, resource, rows }) {
           + New {resource.singular}
         </a>
         <label className="block">
-          <span className="mb-1 block text-[11px] font-black uppercase tracking-[0.06em] text-neutral-500">Search</span>
+          <span className="mb-1 block text-xs font-medium text-neutral-500">Search</span>
           <input
             type="search"
             value={query}
@@ -166,7 +175,7 @@ export default function ResourceTable({ table, resource, rows }) {
           />
         </label>
         <label className="block">
-          <span className="mb-1 block text-[11px] font-black uppercase tracking-[0.06em] text-neutral-500">Status</span>
+          <span className="mb-1 block text-xs font-medium text-neutral-500">Status</span>
           <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className={controlClass}>
             <option value="all">All statuses</option>
             {STATUS_OPTIONS.map((o) => (
@@ -230,8 +239,7 @@ export default function ResourceTable({ table, resource, rows }) {
                 return (
                   <tr
                     key={row.id}
-                    style={row._image ? { "--row-img": `url("${row._image}")` } : undefined}
-                    className={`transition-colors ${row._image ? "row-img" : "bg-white hover:bg-neutral-900"} ${
+                    className={`bg-white transition-colors hover:bg-neutral-900 ${
                       row.status === "rejected" || row.status === "archived" ? "text-neutral-400" : ""
                     }`}
                   >

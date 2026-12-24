@@ -28,7 +28,7 @@ export default async function SubmissionsPage({ searchParams }) {
   return (
     <div>
       <AutoRefresh />
-      <div className="mb-6 border-b border-neutral-800 pb-4">
+      <div className="mb-6">
         <HeadingInfo as="h1" title={`Submissions (${open} open)`}>
           Everything sent through the public site&apos;s forms: suggested events and links, and messages from the
           Query form (removal requests, corrections, questions). Approving an event or link publishes it and moves it

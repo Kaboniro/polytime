@@ -4,8 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import { ViewportGrid } from "@/components/polytime-ui";
 
 // Fixed brand values — canvas can't read Tailwind classes (see app/globals.css).
-const COLORS = ["#63d2ff", "#78d5d7", "#2081c3", "#bed8d4"];
-const INK = "#13293d";
+const COLORS = ["#c9c6f7", "#9eeedb", "#f9c3dc", "#f5ef93"];
+const INK = "#1b2430";
 
 const obstacle = { isStatic: true, friction: 0.05, render: { fillStyle: INK, strokeStyle: INK, lineWidth: 1 } };
 

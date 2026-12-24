@@ -37,7 +37,7 @@ export default async function AdminResourcePage({ params }) {
 
   return (
     <div>
-      <div className="mb-6 border-b border-neutral-800 pb-4">
+      <div className="mb-6">
         <HeadingInfo as="h1" title={resource.plural}>
           Everything in the database, whatever its status. Only approved rows appear on the public site.
         </HeadingInfo>

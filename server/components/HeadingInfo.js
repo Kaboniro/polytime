@@ -3,8 +3,8 @@
 import { useState } from "react";
 
 const SIZE = {
-  h1: "text-2xl font-black tracking-tight text-ink",
-  h2: "text-lg font-black text-ink",
+  h1: "text-[28px] font-medium tracking-tight text-ink",
+  h2: "text-[15px] font-medium text-ink",
 };
 
 // A heading with its explanatory text collapsed behind an "i" toggle instead
