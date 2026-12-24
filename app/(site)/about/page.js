@@ -1,6 +1,5 @@
 import { getContactEmail, mailto } from "@/lib/contact";
 import PageHeader from "@/components/PageHeader";
-import SideImage from "@/components/SideImage";
 import { panel, textLink } from "@/lib/ui";
 
 export const dynamic = "force-dynamic";
@@ -37,7 +36,19 @@ export default function AboutPage() {
     <div className="flex items-stretch gap-12">
     <div className="w-full max-w-3xl shrink-0">
       <PageHeader title="About PolyTime" description="An independent, curated directory of 3D art competitions, events and resources." />
-      <div className={`${panel} p-6`}>
+      <div className={`${panel} p-3`}>
+      {/* A short photo banner across the top of the panel, like the Submit page. */}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src="/images/building1.webp"
+        alt=""
+        width={1080}
+        height={1080}
+        decoding="async"
+        className="h-40 w-full rounded-xl object-cover"
+        style={{ objectPosition: "50% 45%" }}
+      />
+      <div className="px-3 pb-3 pt-3">
 
       <Section title="Overview">
         <p>
@@ -99,8 +110,8 @@ export default function AboutPage() {
         </p>
       </Section>
       </div>
+      </div>
     </div>
-    <SideImage src="/images/building1.webp" position="50% 50%" />
     </div>
   );
 }

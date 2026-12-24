@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { startOfDay } from "date-fns";
-import EventTable from "@/components/EventTable";
+import EventTile from "@/components/EventTile";
 import JsonLd from "@/components/JsonLd";
 import { EmptyState } from "@/components/polytime-ui";
 import { fmtDate, fmtDateRange } from "@/lib/dates";
@@ -144,7 +144,7 @@ export default async function HubPage({ params }) {
       </nav>
 
       <header className="mb-6 border-b border-neutral-800 pb-5">
-        <h1 className="text-3xl font-black tracking-tight text-ink sm:text-4xl">{hub.h1}</h1>
+        <h1 className="text-[28px] font-medium leading-tight tracking-tight text-ink">{hub.h1}</h1>
         <p className="mt-2 max-w-[75ch] font-semibold leading-relaxed text-neutral-300">
           {intro}{" "}
           {soonest && (
@@ -164,7 +164,13 @@ export default async function HubPage({ params }) {
           Open now &amp; coming up · {parts.current.length}
         </h2>
         {rows.length > 0 ? (
-          <EventTable rows={rows} />
+          <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+            {rows.map((r) => (
+              <li key={r.id}>
+                <EventTile row={r} />
+              </li>
+            ))}
+          </ul>
         ) : (
           <EmptyState>
             Nothing dated is open right now.{" "}

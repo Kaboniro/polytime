@@ -103,7 +103,7 @@ export default function TermsPage() {
     <div>
       <header className="mb-8 border-b border-neutral-800 pb-6">
         <p className="text-xs font-black uppercase tracking-[0.08em] text-neutral-500">Legal</p>
-        <h1 className="mt-1 text-3xl font-black tracking-tight text-ink">Terms of Service</h1>
+        <h1 className="mt-1 text-[28px] font-medium leading-tight tracking-tight text-ink">Terms of Service</h1>
         <p className="mt-2 max-w-[70ch] text-[15px] leading-relaxed text-neutral-300">
           These terms govern your use of PolyTime and include our Privacy Policy and Cookie Policy.
           Please read them carefully.

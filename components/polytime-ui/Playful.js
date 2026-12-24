@@ -4,6 +4,10 @@
 // AxisGizmo reuses EventCard's three accent tones for the same reason.
 const INK = "var(--color-neutral-100)";
 const HAND = "var(--color-orange-500)";
+// The logo keeps its original colours whatever the site palette is.
+const LOGO_INK = "oklch(15% 0 0)";
+const LOGO_HAND = "oklch(71.4% 0.1772 20.2)";
+const LOGO_FACE = "oklch(97% 0 0)";
 
 // Hexagon clock with a slowly turning minute hand. Decorative.
 export function HexClockLogo({ size = 36, label }) {
@@ -16,21 +20,21 @@ export function HexClockLogo({ size = 36, label }) {
       aria-label={label}
       aria-hidden={label ? undefined : true}
     >
-      <polygon points="20,20 20,2 35.6,11" fill="var(--gantt-4)" />
-      <polygon points="20,20 35.6,11 35.6,29" fill="var(--gantt-2)" />
-      <polygon points="20,20 35.6,29 20,38" fill="var(--gantt-8)" />
-      <polygon points="20,20 20,38 4.4,29" fill="var(--gantt-7)" />
-      <polygon points="20,20 4.4,29 4.4,11" fill="var(--gantt-1)" />
-      <polygon points="20,20 4.4,11 20,2" fill="var(--gantt-3)" />
+      <polygon points="20,20 20,2 35.6,11" fill="#eda100" />
+      <polygon points="20,20 35.6,11 35.6,29" fill="#eb6834" />
+      <polygon points="20,20 35.6,29 20,38" fill="#e34948" />
+      <polygon points="20,20 20,38 4.4,29" fill="#4a3aa7" />
+      <polygon points="20,20 4.4,29 4.4,11" fill="#2a78d6" />
+      <polygon points="20,20 4.4,11 20,2" fill="#1baf7a" />
       <polygon
         points="20,2 35.6,11 35.6,29 20,38 4.4,29 4.4,11"
         fill="none"
-        stroke={INK}
+        stroke={LOGO_INK}
         strokeWidth={2}
         strokeLinejoin="round"
       />
-      <circle cx={20} cy={20} r={8} fill="var(--color-neutral-900)" stroke={INK} strokeWidth={1.5} />
-      <line x1={20} y1={20} x2={20} y2={15} stroke={INK} strokeWidth={1.8} strokeLinecap="round" />
+      <circle cx={20} cy={20} r={8} fill={LOGO_FACE} stroke={LOGO_INK} strokeWidth={1.5} />
+      <line x1={20} y1={20} x2={20} y2={15} stroke={LOGO_INK} strokeWidth={1.8} strokeLinecap="round" />
       <line
         className="origin-[20px_20px] animate-[pt-spin_12s_linear_infinite] motion-reduce:animate-none"
         style={{ transformBox: "view-box" }}
@@ -38,7 +42,7 @@ export function HexClockLogo({ size = 36, label }) {
         y1={20}
         x2={25}
         y2={20}
-        stroke={HAND}
+        stroke={LOGO_HAND}
         strokeWidth={1.8}
         strokeLinecap="round"
       />

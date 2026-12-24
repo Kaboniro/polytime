@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import PageHeader from "@/components/PageHeader";
-import SideImage from "@/components/SideImage";
 import LocationPicker from "@/components/LocationPicker";
 import { btnPrimary, fieldHint, fieldLabel, input, panel, segment, segmented, textLink } from "@/lib/ui";
 import { EVENT_CATEGORIES, EVENT_TYPES, LINK_CATEGORIES, QUERY_KINDS } from "@/lib/constants";
@@ -277,8 +276,8 @@ export default function SubmitPage() {
   const [done, setDone] = useState(false);
 
   return (
-    <div className="flex items-stretch gap-12">
-      <div className="w-full shrink-0 lg:w-3/5">
+    <div>
+      <div className="w-full max-w-3xl">
         <PageHeader
           title="Submit something"
           description="Tell us about an event or a link we're missing. Everything is reviewed before it appears on the site."
@@ -304,15 +303,27 @@ export default function SubmitPage() {
               ))}
             </div>
             {TAB_NOTE[tab] && <p className="mb-5 max-w-[70ch] text-sm text-neutral-400">{TAB_NOTE[tab]}</p>}
-            <div className={`${panel} p-5 sm:p-6`}>
-              {tab === "event" && <EventForm onDone={() => setDone(true)} />}
-              {tab === "link" && <LinkForm onDone={() => setDone(true)} />}
-              {tab === "query" && <QueryForm onDone={() => setDone(true)} />}
+            <div className={`${panel} p-3`}>
+              {/* A short photo banner across the top of the form panel. */}
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/images/emma-candy1.webp"
+                alt=""
+                width={1080}
+                height={1080}
+                decoding="async"
+                className="h-40 w-full rounded-xl object-cover"
+                style={{ objectPosition: "30% 55%" }}
+              />
+              <div className="px-2 pb-3 pt-6 sm:px-3">
+                {tab === "event" && <EventForm onDone={() => setDone(true)} />}
+                {tab === "link" && <LinkForm onDone={() => setDone(true)} />}
+                {tab === "query" && <QueryForm onDone={() => setDone(true)} />}
+              </div>
             </div>
           </>
         )}
       </div>
-      <SideImage src="/images/emma-candy1.webp" position="30% 50%" />
     </div>
   );
 }

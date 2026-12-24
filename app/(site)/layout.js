@@ -1,5 +1,5 @@
 import { cookies, headers } from "next/headers";
-import { Nunito } from "next/font/google";
+import { DM_Sans } from "next/font/google";
 import "../globals.css";
 // Real flag SVGs for the Geography column/filter (see lib/geography.js) —
 // not Unicode flag emoji, which Windows renders as bare two-letter text
@@ -18,11 +18,11 @@ import CookiePrefsLink from "@/components/CookiePrefsLink";
 import NavLinks from "@/components/NavLinks";
 import { HexClockLogo } from "@/components/polytime-ui";
 
-// Warm, rounded, still very legible at small sizes — pairs with the
-// rounded-corner "playful" accents (components/polytime-ui) and the new
-// palette better than a plain system sans would. Wired to --font-sans-ui,
+// DM Sans: a soft, clean sans for the light app look. (Variable name
+// kept from the earlier Nunito setup.)
+// Wired to --font-sans-ui,
 // which app/globals.css's body rule and @theme inline block both read.
-const nunito = Nunito({ subsets: ["latin"], variable: "--font-sans-ui", display: "swap" });
+const nunito = DM_Sans({ subsets: ["latin"], variable: "--font-sans-ui", display: "swap" });
 
 // Search engine ownership checks, as <meta> tags on every public page. Set
 // only the ones you use in .env.production (the values aren't secret: they
@@ -52,7 +52,7 @@ export const metadata = {
 };
 
 const NAV = [
-  { href: "/", label: "Timeline" },
+  { href: "/", label: "Events" },
   { href: "/timeline", label: "Calendar" },
   { href: "/links", label: "Links" },
   { href: "/about", label: "About" },
@@ -88,45 +88,50 @@ export default async function SiteLayout({ children }) {
 
   return (
     <html lang="en" className={nunito.variable}>
-      <body className="flex min-h-screen flex-col bg-neutral-950 text-neutral-100 antialiased">
-        {/* Pinned to the top while scrolling. Logo | tabs | Submit on one
-            72px row from md up (the equal side columns keep the tabs
-            centered on the page); on phones, logo and Submit share the
-            first row and the tabs sit below, scrolling sideways if they
-            don't fit. Its height is --site-header-h (app/globals.css), which
-            sticky elements inside pages use to sit just below it — keep the
-            two in step if this changes. */}
-        <header className="sticky top-0 z-40 bg-band text-ink shadow-[0_1px_0_rgb(0_0_0_/_0.08)]">
-          <div className="mx-auto grid max-w-[1360px] grid-cols-[1fr_auto] items-center gap-x-3 gap-y-2 px-4 py-2.5 sm:px-8 md:h-[72px] md:grid-cols-[1fr_auto_1fr] md:gap-x-4 md:py-0">
-            <a href="/" className="flex items-center gap-2 text-xl font-black tracking-tight md:gap-2.5 md:text-2xl">
-              <HexClockLogo size={28} />
-              PolyTime
+      <body className="flex min-h-screen flex-col bg-page text-neutral-100 antialiased">
+        {/* Pinned to the top while scrolling: a white bar with a hairline
+            under it. Logo | tabs | Submit on one 72px row from md up; on
+            phones the tabs drop to a second row that scrolls sideways. Its
+            height is --site-header-h (app/globals.css) — keep them in step. */}
+        <header className="sticky top-0 z-40 border-b border-neutral-800 bg-white text-ink">
+          <div className="mx-auto grid max-w-[1360px] grid-cols-[1fr_auto] items-center gap-x-3 px-4 pt-3 sm:px-8 md:h-[72px] md:grid-cols-[auto_1fr_auto] md:gap-x-10 md:pt-0">
+            <a href="/" className="flex items-center gap-2 text-[17px] tracking-tight text-ink">
+              <HexClockLogo size={26} />
+              <span>
+                <span className="font-normal">Poly</span>
+                <span className="font-semibold">Time</span>
+              </span>
             </a>
             <div className="col-span-2 -mx-4 [overflow-x:auto] px-4 max-md:order-last md:col-span-1 md:mx-0 md:[overflow-x:visible] md:px-0">
               <NavLinks items={nav} />
             </div>
             <a
               href="/submit"
-              className="justify-self-end whitespace-nowrap rounded-full border-2 border-ink bg-go px-3.5 py-1.5 text-xs font-black uppercase tracking-[0.04em] text-ink shadow-pop-sm transition-[transform,box-shadow] hover:-translate-y-0.5 hover:shadow-pop motion-reduce:transform-none md:px-5 md:py-2.5 md:text-[13px]"
+              className="justify-self-end whitespace-nowrap rounded-xl bg-ink px-4 py-2.5 text-[13px] font-medium text-white transition-colors hover:bg-neutral-300"
             >
-              + Submit event
+              Submit an event
             </a>
           </div>
         </header>
         <main className="mx-auto w-full max-w-[1360px] flex-1 px-4 pt-8 pb-16 sm:px-8">{children}</main>
-        {/* Pinned to the bottom while scrolling: one slim row. On phones the
-            tagline is dropped so the links fit on a single line. */}
-        <footer className="sticky bottom-0 z-30 bg-cerulean text-white">
-          <div className="mx-auto flex w-full max-w-[1360px] items-center gap-x-5 [overflow-x:auto] whitespace-nowrap px-4 py-3 text-[13px] font-bold sm:px-8">
-            <span className="hidden sm:inline">
-              PolyTime is community-curated.{" "}
-              <a href="/submit" className="underline decoration-white/50 hover:decoration-white">Know one we're missing?</a>
+        <footer className="border-t border-neutral-800 bg-white">
+          <div className="mx-auto flex max-w-[1360px] flex-wrap items-center gap-x-6 gap-y-3 px-4 py-6 text-[13px] text-neutral-500 sm:px-8">
+            <span className="flex items-center gap-2 text-ink">
+              <HexClockLogo size={20} />
+              <span>
+                <span className="font-normal">Poly</span>
+                <span className="font-semibold">Time</span>
+              </span>
             </span>
+            <span className="hidden sm:inline">A community-curated calendar of 3D art events.</span>
             <span className="flex-1" aria-hidden="true" />
-            <a href="/competitions" className="hover:underline">Browse</a>
-            <a href="/about" className="hover:underline">About</a>
-            <a href="/terms" className="hover:underline">Terms of Service</a>
-            <CookiePrefsLink className="hover:underline" />
+            <nav aria-label="Footer" className="flex flex-wrap gap-x-5 gap-y-2">
+              <a href="/competitions" className="hover:text-ink">Topics</a>
+              <a href="/about" className="hover:text-ink">About</a>
+              <a href="/submit" className="hover:text-ink">Submit</a>
+              <a href="/terms" className="hover:text-ink">Terms of Service</a>
+              <CookiePrefsLink className="hover:text-ink" />
+            </nav>
           </div>
         </footer>
         <CookieConsent />

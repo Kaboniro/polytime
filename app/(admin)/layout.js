@@ -1,4 +1,4 @@
-import { Nunito } from "next/font/google";
+import { DM_Sans } from "next/font/google";
 import "../globals.css";
 // GeoIcon renders real flag SVGs (see app/(site)/layout.js's note) and is
 // also used here — the Events admin table and the Activity page's location
@@ -20,7 +20,7 @@ const ADMIN_NAV = [
 
 // Same font as the public site (app/(site)/layout.js) — one typeface site-
 // wide, not just on the public pages.
-const nunito = Nunito({ subsets: ["latin"], variable: "--font-sans-ui", display: "swap" });
+const nunito = DM_Sans({ subsets: ["latin"], variable: "--font-sans-ui", display: "swap" });
 
 export const metadata = {
   title: "Admin — PolyTime",
@@ -47,12 +47,12 @@ export default async function AdminLayout({ children }) {
             up, and below that logo + actions on the first row with the tabs
             under them (scrolling sideways if they don't fit). Its height is
             --admin-header-h (app/globals.css) — keep the two in step. */}
-        <header className="sticky top-0 z-40 bg-band text-ink shadow-[0_1px_0_rgb(0_0_0_/_0.08)]">
+        <header className="sticky top-0 z-40 bg-band text-ink">
           <div className="mx-auto grid max-w-[1760px] grid-cols-[1fr_auto] items-center gap-x-3 gap-y-2 px-4 py-2.5 sm:px-8 xl:h-[72px] xl:grid-cols-[1fr_auto_1fr] xl:gap-x-4 xl:py-0">
             <a href={authed ? "/admin" : "/"} className="flex items-center gap-2 text-xl font-black tracking-tight">
               <HexClockLogo size={28} />
               PolyTime
-              <span className="rounded-full bg-ink px-2.5 py-0.5 text-[11px] font-black uppercase tracking-[0.08em] text-white">Admin</span>
+              <span className="rounded-full bg-white px-2.5 py-0.5 text-[11px] font-black uppercase tracking-[0.08em] text-ink">Admin</span>
             </a>
             {authed && (
               <div className="col-span-2 -mx-4 [overflow-x:auto] px-4 max-xl:order-last xl:col-span-1 xl:mx-0 xl:[overflow-x:visible] xl:px-0">

@@ -31,7 +31,7 @@ function Thumb({ it, kind }) {
         width={640}
         height={336}
         decoding="async"
-        className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.04]"
+        className="h-full w-full object-cover"
       />
     );
   }
@@ -75,7 +75,7 @@ export default function TimelineSpotlight({ items }) {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-ink/55 px-4 py-6 backdrop-blur-[3px]"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-ink/40 px-4 py-6"
       onClick={() => setOpen(false)}
     >
       <div
@@ -83,7 +83,7 @@ export default function TimelineSpotlight({ items }) {
         aria-modal="true"
         aria-labelledby="spotlight-title"
         onClick={(e) => e.stopPropagation()}
-        className="flex max-h-full w-full max-w-[560px] flex-col overflow-hidden rounded-3xl border-2 border-ink bg-white shadow-pop animate-[gantt-grow_280ms_ease-out_both] motion-reduce:animate-none"
+        className="flex max-h-full w-full max-w-[560px] flex-col overflow-hidden rounded-3xl bg-white animate-[gantt-grow_280ms_ease-out_both] motion-reduce:animate-none"
         style={{ transformOrigin: "center" }}
       >
         <div className="flex items-start justify-between gap-4 px-6 pb-2 pt-5">
@@ -113,7 +113,7 @@ export default function TimelineSpotlight({ items }) {
                 <Link
                   href={`/events/${it.id}`}
                   onClick={() => setOpen(false)}
-                  className="group grid grid-cols-[104px_minmax(0,1fr)] overflow-hidden rounded-2xl border border-neutral-800 bg-white transition-all hover:-translate-y-0.5 hover:border-ink hover:shadow-pop-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 sm:grid-cols-[168px_minmax(0,1fr)]"
+                  className="group grid grid-cols-[104px_minmax(0,1fr)] overflow-hidden rounded-2xl border border-neutral-800 bg-white transition-colors hover:border-neutral-500 hover:bg-neutral-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 sm:grid-cols-[168px_minmax(0,1fr)]"
                 >
                   <span className="relative block min-h-[120px] overflow-hidden border-r border-neutral-800 bg-neutral-900">
                     <Thumb it={it} kind={kind} />
