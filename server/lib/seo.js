@@ -91,22 +91,34 @@ export function eventJsonLd(e) {
   return ld;
 }
 
+// The spellings people may type when searching for the site by name; Google
+// uses WebSite.name/alternateName to pick the site name it shows in results.
+const ALT_NAMES = ["Polytime", "Poly Time", "polytime.online"];
+
 export function websiteJsonLd() {
+  const home = absoluteUrl("/");
   return [
     {
       "@context": "https://schema.org",
       "@type": "WebSite",
+      "@id": `${home}#website`,
       name: SITE_NAME,
-      url: absoluteUrl("/"),
+      alternateName: ALT_NAMES,
+      url: home,
       description: SITE_DESCRIPTION,
       inLanguage: "en",
+      publisher: { "@id": `${home}#organization` },
     },
     {
       "@context": "https://schema.org",
       "@type": "Organization",
+      "@id": `${home}#organization`,
       name: SITE_NAME,
-      url: absoluteUrl("/"),
-      logo: absoluteUrl("/logo.svg"),
+      alternateName: ALT_NAMES,
+      url: home,
+      description: SITE_DESCRIPTION,
+      // Google wants a raster logo of at least 112×112.
+      logo: { "@type": "ImageObject", url: absoluteUrl("/apple-icon.png"), width: 180, height: 180 },
     },
   ];
 }

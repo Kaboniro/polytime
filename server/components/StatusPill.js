@@ -4,12 +4,12 @@ import { pill } from "@/lib/ui";
 // is the matching left-border class the Timeline table puts on each row, so
 // state reads down the table at a glance.
 export const TONE = {
-  open: { pill: "bg-band/25", dot: "bg-band", edge: "border-l-band" },
-  live: { pill: "bg-go-wash", dot: "bg-go", edge: "border-l-go" },
+  open: { pill: "bg-mint", dot: "bg-teal", edge: "border-l-band" },
+  live: { pill: "bg-mint", dot: "bg-teal", edge: "border-l-go" },
   soon: { pill: "bg-apricot", dot: "bg-ink", edge: "border-l-apricot" },
   ended: { pill: "bg-neutral-800", dot: "bg-neutral-500", edge: "border-l-neutral-700" },
-  ongoing: { pill: "bg-go-wash", dot: "bg-go", edge: "border-l-go" },
-  rolling: { pill: "bg-cerulean/15", dot: "bg-cerulean", edge: "border-l-cerulean" },
+  ongoing: { pill: "bg-lavender", dot: "bg-violet-400", edge: "border-l-go" },
+  rolling: { pill: "bg-sky", dot: "bg-sky-400", edge: "border-l-cerulean" },
 };
 
 // `status` comes from lib/eventStatus.js's eventStatus().

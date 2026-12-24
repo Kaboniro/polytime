@@ -37,9 +37,9 @@ export function EventCard({ title, kind, start, end, organizer, href, urgentWith
   return (
     <Tag
       {...(href ? { href, target: "_blank", rel: "noopener noreferrer" } : {})}
-      className={`group relative flex min-h-[200px] flex-col gap-3.5 rounded-2xl border border-neutral-800 bg-neutral-900 p-5 text-neutral-100 no-underline transition-[transform,box-shadow,border-color] duration-200 ease-out motion-reduce:!transform-none ${
+      className={`group relative flex min-h-[200px] flex-col gap-3.5 rounded-2xl border border-neutral-800 bg-neutral-900 p-5 text-neutral-100 no-underline transition-colors duration-200 ${
         href
-          ? "hover:-translate-y-1 hover:-rotate-[0.35deg] hover:border-neutral-500 hover:shadow-[5px_5px_0_var(--color-neutral-100)] focus-visible:-translate-y-1 focus-visible:-rotate-[0.35deg] focus-visible:border-neutral-500 focus-visible:shadow-[5px_5px_0_var(--color-neutral-100)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[3px] focus-visible:outline-orange-500"
+          ? "hover:border-neutral-500 hover:bg-white focus-visible:border-neutral-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[3px] focus-visible:outline-orange-500"
           : ""
       } ${className}`}
     >

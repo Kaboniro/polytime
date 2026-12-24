@@ -6,7 +6,7 @@
 export const SITE_NAME = "PolyTime";
 export const SITE_TAGLINE = "3D art events, competitions & challenges";
 export const SITE_DESCRIPTION =
-  "A community-curated calendar of 3D art competitions, conferences, rolling challenges and ongoing contests from around the world, plus a directory of useful communities, tools and tutorials.";
+  "PolyTime is a community-curated calendar of 3D art competitions, conferences, rolling challenges and ongoing contests from around the world, plus a directory of useful communities, tools and tutorials.";
 
 export function siteUrl() {
   const raw = (process.env.SITE_URL || process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000").trim();

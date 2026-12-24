@@ -1,22 +1,21 @@
 import { startOfDay } from "date-fns";
-import EventTable from "@/components/EventTable";
+import EventTile, { deadlineText, fillFor } from "@/components/EventTile";
 import JsonLd from "@/components/JsonLd";
 import { eventJsonLd } from "@/lib/seo";
 import { SITE_DESCRIPTION, SITE_NAME } from "@/lib/site";
 import Pagination from "@/components/Pagination";
 import { EmptyState } from "@/components/polytime-ui";
-import FilterBar from "@/components/FilterBar";
 import { DATED_EVENT_TYPES } from "@/lib/constants";
 import { buildEventFacets } from "@/lib/eventFacets";
 import { toTableRow } from "@/lib/eventRows";
 import { getApprovedEvents } from "@/lib/queries";
 import { GROUPS, buildHubs, hubPath, isIndexable } from "@/lib/landing";
-import { eyebrow } from "@/lib/ui";
+
 import { eventPhase } from "@/lib/filters";
 
 export const dynamic = "force-dynamic";
 
-const PAGE_SIZE = 25;
+const PAGE_SIZE = 24;
 
 
 // The Timeline's tabs: one table at a time. `marker` matches each tab's colour
@@ -47,8 +46,7 @@ export default async function HomePage({ searchParams }) {
   // Filter in JS rather than SQL: the dataset is small, and the filter
   // options and their counts need every approved event anyway (lib/eventFacets.js).
   const everything = getApprovedEvents();
-  const { matching, filters, query: pageQuery } = buildEventFacets(everything, sp);
-  const activeFilters = Object.keys(pageQuery).length;
+  const { matching, query: pageQuery } = buildEventFacets(everything, sp);
   const pageNum = Math.max(1, parseInt(sp?.page, 10) || 1);
 
   // Three tabs: dated events (one-offs, conferences), ongoing and rolling.
@@ -101,145 +99,202 @@ export default async function HomePage({ searchParams }) {
   // is what gets them crawled and ranked.
   const browse = buildHubs(everything).filter(isIndexable);
 
-  // The topic-page links, as one more dropdown under the filters.
-  const browseNav =
-    browse.length > 0 ? (
-      <details className="group/b rounded-xl border border-neutral-800 bg-white">
-        <summary className="flex cursor-pointer list-none items-center gap-2 rounded-xl px-3 py-2.5 hover:bg-neutral-900 [&::-webkit-details-marker]:hidden">
-          <span className="min-w-0 flex-1">
-            <span className="block text-[13px] font-extrabold text-ink">Browse by topic</span>
-            <span className="block text-xs font-semibold text-neutral-500">Discipline, software, country…</span>
-          </span>
-          <span aria-hidden="true" className="text-neutral-500 transition-transform group-open/b:rotate-180">
-            ▾
-          </span>
-        </summary>
-        <nav aria-label="Browse by topic" className="flex flex-col gap-3 border-t border-neutral-800 px-3 py-3">
-          {GROUPS.map((g) => {
-            const list = browse.filter((h) => h.group === g.key).sort((a, b) => b.count - a.count).slice(0, 6);
-            if (list.length === 0) return null;
-            return (
-              <div key={g.key}>
-                <p className="mb-1.5 text-xs font-black text-ink">{g.title}</p>
-                <ul className="flex flex-wrap gap-1.5">
-                  {list.map((h) => (
-                    <li key={h.slug}>
-                      <a
-                        href={hubPath(h.slug)}
-                        className="inline-flex rounded-full border border-neutral-700 bg-white px-2.5 py-0.5 text-xs font-bold text-neutral-200 transition-colors hover:border-ink hover:text-ink"
-                      >
-                        {h.label}
-                      </a>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            );
-          })}
-          <a href="/competitions" className="text-xs font-extrabold text-orange-400 hover:underline">
-            All topic pages →
-          </a>
-        </nav>
-      </details>
-    ) : null;
+  // Overview numbers and the "Closing soon" list, from every approved event
+  // (not the filtered set), so the top panel always describes the whole site.
+  const allRows = everything.map((e) => toTableRow(e, today));
+  const live = allRows.filter((r) => r.phase !== "archived");
+  const closing = live
+    .filter((r) => r.deadlineDays != null && r.deadlineDays >= 0)
+    .sort((x, y) => x.deadlineDays - y.deadlineDays)
+    .slice(0, 4);
+  const countries = new Set(
+    live.map((r) => r.geoLabel).filter((g) => g && !/international|online|worldwide|global/i.test(g))
+  ).size;
+  const stats = [
+    { icon: "spark", value: live.length, label: "Open or coming up" },
+    { icon: "clock", value: live.filter((r) => r.deadlineDays != null && r.deadlineDays >= 0 && r.deadlineDays <= 14).length, label: "Closing within 2 weeks" },
+    { icon: "mic", value: live.filter((r) => r.type === "conference").length, label: "Conferences ahead" },
+    { icon: "globe", value: countries, label: countries === 1 ? "Country" : "Countries" },
+  ];
 
   return (
-    <div>
+    <div className="flex flex-col gap-10">
       <JsonLd data={structured} />
 
-      {/* Phones and tablets: every filter folded into one "Filters" dropdown
-          above the list. */}
-      <details className="group/m mb-5 rounded-2xl border border-neutral-800 bg-neutral-900 xl:hidden">
-        <summary className="flex cursor-pointer list-none items-center justify-between px-4 py-3 text-xs font-black uppercase tracking-[0.08em] text-ink [&::-webkit-details-marker]:hidden">
-          <span>
-            Filters
-            {activeFilters > 0 && <span className="ml-2 normal-case tracking-normal text-neutral-500">{activeFilters} on</span>}
-          </span>
-          <span aria-hidden="true" className="text-neutral-500 transition-transform group-open/m:rotate-180">
-            ▾
-          </span>
-        </summary>
-        <div className="flex flex-col gap-2 border-t border-neutral-800 p-3">
-          <FilterBar basePath="/" filters={filters} keep={keep} vertical />
-          {browseNav}
-        </div>
-      </details>
-
-      {/* Wide screens: the filters in a left column that stays in view. */}
-      <div className="xl:grid xl:grid-cols-[264px_minmax(0,1fr)] xl:gap-6">
-        <aside aria-label="Filters" className="hidden xl:block">
-          <div className="sticky top-[calc(var(--site-header-h)+1.5rem)] flex max-h-[calc(100dvh-var(--site-header-h)-var(--site-footer-h)-3rem)] flex-col overflow-y-auto rounded-2xl border border-neutral-800 bg-neutral-900">
-            <div className="flex items-center justify-between px-4 pb-2 pt-3.5">
-              <h2 className={eyebrow}>Filters</h2>
-              {activeFilters > 0 && (
-                <a href={view !== "dated" ? `/?view=${view}` : "/"} className="text-xs font-extrabold text-orange-400 hover:underline">
-                  Reset ({activeFilters})
-                </a>
-              )}
-            </div>
-            <div className="flex flex-col gap-2 px-3 pb-3">
-              <FilterBar basePath="/" filters={filters} keep={keep} vertical />
-              {browseNav}
-            </div>
+      {/* Overview: a summary panel and the nearest deadlines beside it. */}
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_380px]">
+        <section className="rounded-2xl border border-neutral-800 bg-white p-6">
+          <p className="text-[13px] text-neutral-500">The community-curated 3D art calendar</p>
+          <h1 className="mt-1 text-[28px] font-medium leading-tight tracking-tight text-ink">
+            <span className="sr-only">PolyTime: </span>3D art competitions, conferences &amp; challenges
+          </h1>
+          <div className="mt-6 grid grid-cols-2 gap-y-6 border-t border-neutral-800 pt-6 md:grid-cols-4 md:divide-x md:divide-neutral-800">
+            {stats.map((st) => (
+              <div key={st.label} className="md:px-6 md:first:pl-0">
+                <Icon name={st.icon} />
+                <p className="mt-3 text-[26px] font-medium leading-none tracking-tight text-ink tabular-nums">{st.value}</p>
+                <p className="mt-1.5 text-xs text-neutral-500">{st.label}</p>
+              </div>
+            ))}
           </div>
-        </aside>
+        </section>
 
-        <div className="min-w-0">
-          <div className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-3 border-b border-neutral-800 pb-4">
-            <h1 className="text-2xl font-black tracking-tight text-ink">3D art competitions &amp; events</h1>
-            {/* Plain links, not client-side tabs: each tab is a real URL that
-                keeps the current filters and can be shared or bookmarked. */}
-            <nav aria-label="Event kinds" className="flex gap-0.5 rounded-xl border border-neutral-800 bg-neutral-900 p-[3px]">
-              {VIEWS.map((v) => {
-                const active = v.key === view;
-                return (
-                  <a
-                    key={v.key}
-                    href={viewHref(v.key)}
-                    aria-current={active ? "page" : undefined}
-                    className={`flex items-center gap-2 rounded-[9px] px-3 py-1.5 text-[13px] transition-colors ${
-                      active ? "bg-white font-extrabold text-ink shadow-sm" : "font-semibold text-neutral-300 hover:text-ink"
-                    }`}
-                  >
-                    <span className={`h-2.5 w-2.5 rounded-[2px] ${v.marker}`} aria-hidden="true" />
-                    {v.label}
-                    <span className="text-xs font-bold tabular-nums text-neutral-500">{byView[v.key].length}</span>
-                  </a>
-                );
-              })}
-            </nav>
-            {viewInfo.note && <p className="text-xs font-semibold text-neutral-500">{viewInfo.note}</p>}
-          </div>
-
-          {rows.length === 0 ? (
-            <EmptyState>
-              {everything.length === 0 ? (
-                <>
-                  Nothing approved here yet.{" "}
-                  <a href="/submit" className="text-orange-400 hover:underline">
-                    Be the first to submit one.
-                  </a>
-                </>
-              ) : (
-                <>
-                  No events match these filters.{" "}
-                  <a href="/" className="text-orange-400 hover:underline">
-                    Clear filters
-                  </a>
-                </>
-              )}
-            </EmptyState>
-          ) : viewRows.length === 0 ? (
-            <EmptyState>No {viewInfo.label.toLowerCase()} events match these filters.</EmptyState>
+        <section aria-labelledby="closing-h" className="rounded-2xl border border-neutral-800 bg-white p-5">
+          <h2 id="closing-h" className="border-b border-neutral-800 pb-3 text-[15px] font-medium text-ink">
+            Closing soon
+          </h2>
+          {closing.length === 0 ? (
+            <p className="py-6 text-sm text-neutral-500">No open deadlines right now.</p>
           ) : (
-            <>
-              <EventTable key={`${view}-${page}`} rows={pageRows} />
-              <Pagination page={page} totalPages={totalPages} basePath="/" query={{ ...pageQuery, ...keep }} />
-            </>
+            <ul className="divide-y divide-neutral-800">
+              {closing.map((r) => (
+                <li key={r.id}>
+                  <a href={r.href} className="group flex items-center gap-3 py-3.5">
+                    <span aria-hidden="true" className={`h-9 w-9 shrink-0 rounded-lg ${fillFor(r.id)}`} />
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-sm font-medium text-ink group-hover:text-teal-ink">{r.title}</span>
+                      <span className="mt-0.5 block text-xs text-neutral-500">{deadlineText(r)}</span>
+                    </span>
+                    <span aria-hidden="true" className="text-neutral-600 group-hover:text-ink">→</span>
+                  </a>
+                </li>
+              ))}
+            </ul>
           )}
+        </section>
+      </div>
+
+      <section aria-labelledby="all-h">
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+          <div>
+            <h2 id="all-h" className="text-2xl font-medium tracking-tight text-ink">Events</h2>
+            {viewInfo.note && <p className="mt-0.5 text-[13px] text-neutral-500">{viewInfo.note}</p>}
+          </div>
+          {/* Plain links, not client-side tabs: each tab is a real URL that
+              keeps the current filters and can be shared or bookmarked. */}
+          <nav aria-label="Event kinds" className="flex gap-1 rounded-xl bg-white p-1">
+            {VIEWS.map((v) => {
+              const active = v.key === view;
+              return (
+                <a
+                  key={v.key}
+                  href={viewHref(v.key)}
+                  aria-current={active ? "page" : undefined}
+                  className={`flex items-center gap-2 rounded-lg px-3.5 py-1.5 text-[13px] transition-colors ${
+                    active ? "bg-go-wash font-medium text-teal-ink" : "text-neutral-500 hover:text-ink"
+                  }`}
+                >
+                  {v.label}
+                  <span className="text-xs tabular-nums opacity-60">{byView[v.key].length}</span>
+                </a>
+              );
+            })}
+          </nav>
         </div>
 
-      </div>
+        {rows.length === 0 ? (
+          <EmptyState>
+            {everything.length === 0 ? (
+              <>
+                Nothing approved here yet.{" "}
+                <a href="/submit" className="text-teal-ink hover:underline">
+                  Be the first to submit one.
+                </a>
+              </>
+            ) : (
+              <>
+                No events match these filters.{" "}
+                <a href="/" className="text-teal-ink hover:underline">
+                  Clear filters
+                </a>
+              </>
+            )}
+          </EmptyState>
+        ) : viewRows.length === 0 ? (
+          <EmptyState>No {viewInfo.label.toLowerCase()} events match these filters.</EmptyState>
+        ) : (
+          <>
+            <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+              {pageRows.map((r) => (
+                <li key={r.id}>
+                  <EventTile row={r} />
+                </li>
+              ))}
+            </ul>
+            <div className="mt-8">
+              <Pagination page={page} totalPages={totalPages} basePath="/" query={{ ...pageQuery, ...keep }} />
+            </div>
+          </>
+        )}
+      </section>
+
+      {/* Topic pages: the home page is the site's strongest page, so linking
+          them from here is what gets them crawled and ranked. */}
+      {browse.length > 0 && (
+        <section aria-labelledby="topics-h" className="rounded-2xl border border-neutral-800 bg-white p-6">
+          <div className="mb-5 flex flex-wrap items-center justify-between gap-4 border-b border-neutral-800 pb-4">
+            <h2 id="topics-h" className="text-[15px] font-medium text-ink">Browse by topic</h2>
+            <a href="/competitions" className="text-[13px] font-medium text-teal-ink hover:underline">
+              All topic pages →
+            </a>
+          </div>
+          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-5">
+            {GROUPS.map((g) => {
+              const list = browse.filter((h) => h.group === g.key).sort((a, b) => b.count - a.count).slice(0, 8);
+              if (list.length === 0) return null;
+              return (
+                <div key={g.key}>
+                  <p className="mb-2.5 text-xs text-neutral-500">{g.title}</p>
+                  <ul className="flex flex-wrap gap-1.5">
+                    {list.map((h) => (
+                      <li key={h.slug}>
+                        <a
+                          href={hubPath(h.slug)}
+                          className="inline-flex rounded-lg border border-neutral-800 bg-neutral-900 px-2.5 py-1 text-[13px] text-ink transition-colors hover:border-teal hover:bg-go-wash"
+                        >
+                          {h.label}
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      )}
     </div>
+  );
+}
+
+// Small outlined icons in a bordered square, for the overview numbers.
+function Icon({ name }) {
+  const paths = {
+    spark: <path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M6 18l2.5-2.5M15.5 8.5 18 6" />,
+    clock: (
+      <>
+        <circle cx="12" cy="12" r="8" />
+        <path d="M12 8v4l3 2" />
+      </>
+    ),
+    mic: (
+      <>
+        <rect x="9" y="3" width="6" height="11" rx="3" />
+        <path d="M5 11a7 7 0 0 0 14 0M12 18v3" />
+      </>
+    ),
+    globe: (
+      <>
+        <circle cx="12" cy="12" r="8" />
+        <path d="M4 12h16M12 4c2.5 2.5 2.5 13.5 0 16M12 4c-2.5 2.5-2.5 13.5 0 16" />
+      </>
+    ),
+  };
+  return (
+    <span aria-hidden="true" className="flex h-8 w-8 items-center justify-center rounded-lg border border-neutral-800 text-neutral-500">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+        {paths[name]}
+      </svg>
+    </span>
   );
 }

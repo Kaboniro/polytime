@@ -28,17 +28,17 @@ function Logo({ size }) {
 export default function Image() {
   return new ImageResponse(
     (
-      <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", justifyContent: "space-between", background: "#fef9ef", padding: 72, position: "relative" }}>
-        <div style={{ display: "flex", position: "absolute", right: -120, top: -120, width: 460, height: 460, borderRadius: 230, background: "#fe6d73" }} />
-        <div style={{ display: "flex", position: "absolute", right: 30, bottom: -190, width: 360, height: 360, borderRadius: 180, background: "#17c3b2" }} />
-        <div style={{ display: "flex", position: "absolute", right: 420, top: 80, width: 150, height: 150, borderRadius: 75, background: "#ffcb77" }} />
+      <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", justifyContent: "space-between", background: "#f7f9f9", padding: 72, position: "relative" }}>
+        <div style={{ display: "flex", position: "absolute", right: -120, top: -120, width: 460, height: 460, borderRadius: 230, background: "#cdf1ff" }} />
+        <div style={{ display: "flex", position: "absolute", right: 30, bottom: -190, width: 360, height: 360, borderRadius: 180, background: "#c6edee" }} />
+        <div style={{ display: "flex", position: "absolute", right: 420, top: 80, width: 150, height: 150, borderRadius: 75, background: "#dfecea" }} />
         <div style={{ display: "flex", alignItems: "center" }}>
           <Logo size={72} />
-          <div style={{ fontSize: 48, fontWeight: 700, color: "#0f2a35" }}>{SITE_NAME}</div>
+          <div style={{ fontSize: 48, fontWeight: 700, color: "#13293d" }}>{SITE_NAME}</div>
         </div>
         <div style={{ display: "flex", flexDirection: "column" }}>
-          <div style={{ fontSize: 86, fontWeight: 800, lineHeight: 1.05, color: "#0f2a35", maxWidth: 760 }}>3D art events, in one place</div>
-          <div style={{ fontSize: 34, color: "#227c9d", marginTop: 24, maxWidth: 700 }}>Competitions, conferences and challenges from around the world</div>
+          <div style={{ fontSize: 86, fontWeight: 800, lineHeight: 1.05, color: "#13293d", maxWidth: 760 }}>3D art events, in one place</div>
+          <div style={{ fontSize: 34, color: "#2081c3", marginTop: 24, maxWidth: 700 }}>Competitions, conferences and challenges from around the world</div>
         </div>
       </div>
     ),

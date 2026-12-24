@@ -10,20 +10,19 @@ import { linkDomain } from "@/lib/links";
 // shade for the border and hover shadow. Text on the cards is always full
 // strength: faded text on a solid colour falls below readable contrast.
 export const LINK_COLORS = {
-  community: { fill: "#fe6d73", edge: "#d9545a", ink: "#1f2933" },
-  tool: { fill: "#17c3b2", edge: "#0f998b", ink: "#1f2933" },
-  software: { fill: "#227c9d", edge: "#185a73", ink: "#ffffff" },
-  "asset-library": { fill: "#ffcb77", edge: "#e0a43c", ink: "#1f2933" },
-  "3d-printing": { fill: "#8b5e3c", edge: "#6b4529", ink: "#ffffff" },
-  tutorial: { fill: "#7a5cc7", edge: "#5b42a3", ink: "#ffffff" },
-  "job-board": { fill: "#7cc46a", edge: "#5a9a4a", ink: "#1f2933" },
-  other: { fill: "#4f5d6b", edge: "#36414c", ink: "#ffffff" },
+  community: { fill: "#c9c6f7", edge: "#b9b5f2", ink: "#1b2430" },
+  tool: { fill: "#9eeedb", edge: "#86e6cf", ink: "#1b2430" },
+  software: { fill: "#c4e4fa", edge: "#aed8f6", ink: "#1b2430" },
+  "asset-library": { fill: "#dcf59e", edge: "#cdee82", ink: "#1b2430" },
+  "3d-printing": { fill: "#f9cdb0", edge: "#f6bc96", ink: "#1b2430" },
+  tutorial: { fill: "#f9c3dc", edge: "#f6aecf", ink: "#1b2430" },
+  "job-board": { fill: "#f5ef93", edge: "#efe773", ink: "#1b2430" },
+  other: { fill: "#e6eaef", edge: "#d7dde4", ink: "#1b2430" },
 };
 
 export const linkColor = (category) => LINK_COLORS[category] || LINK_COLORS.other;
 
-// Same rounded + hover-tilt-and-shadow treatment as EventCard
-// (components/polytime-ui).
+// A flat pastel card, styled like the event cards (components/EventTile.js).
 export default function LinkCard({ l }) {
   const c = linkColor(l.category);
   const domain = linkDomain(l.url);
@@ -33,29 +32,38 @@ export default function LinkCard({ l }) {
       target="_blank"
       rel="noopener noreferrer"
       style={{ "--card-fill": c.fill, "--card-edge": c.edge, color: c.ink }}
-      className="group flex flex-col gap-2 rounded-2xl border-2 border-[var(--card-edge)] bg-[var(--card-fill)] p-5 no-underline transition-[transform,box-shadow] duration-200 ease-out hover:-translate-y-1 hover:-rotate-[0.35deg] hover:shadow-[5px_5px_0_var(--color-ink)] focus-visible:-translate-y-1 focus-visible:-rotate-[0.35deg] focus-visible:shadow-[5px_5px_0_var(--color-ink)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[3px] focus-visible:outline-orange-500 motion-reduce:!transform-none"
+      className="group relative flex min-h-[220px] flex-col overflow-hidden rounded-2xl bg-[var(--card-fill)] p-4 no-underline"
     >
-      <div className="flex items-center gap-3">
+      <span aria-hidden="true" className="pointer-events-none absolute -right-6 -top-6 flex gap-1.5 opacity-60">
+        <span className="mt-6 h-20 w-12 rounded-full bg-white/60" />
+        <span className="h-24 w-24 rounded-full bg-white/50" />
+      </span>
+      <span className="relative inline-flex w-fit rounded-md bg-white px-2 py-0.5 text-[11px] font-medium">
+        {labelFor(LINK_CATEGORIES, l.category)}
+      </span>
+      <div className="relative mt-4 flex items-center gap-2.5">
         {/* The site's own icon, served from our server (app/api/link-icon). */}
         <img
           src={`/api/link-icon/${domain}?c=${encodeURIComponent(c.edge)}`}
           alt=""
-          width={32}
-          height={32}
+          width={28}
+          height={28}
           loading="lazy"
           decoding="async"
-          className="h-8 w-8 shrink-0 rounded-lg bg-white object-contain p-0.5 shadow-sm"
+          className="h-7 w-7 shrink-0 rounded-md bg-white object-contain p-0.5"
         />
-        <h3 className="min-w-0 font-extrabold leading-snug">{l.title}</h3>
+        <h3 className="min-w-0 text-[17px] font-medium leading-snug tracking-tight">{l.title}</h3>
       </div>
-      <span className="text-[11px] font-semibold uppercase tracking-wide">{labelFor(LINK_CATEGORIES, l.category)}</span>
-      {l.description && <p className="text-sm">{l.description}</p>}
-      <div className="mt-auto flex items-center justify-between gap-3 pt-1 text-sm">
-        <span className="truncate text-xs">{domain}</span>
-        <span className="shrink-0 font-extrabold group-hover:underline">
-          Visit <span aria-hidden="true">↗</span>
+      {l.description && <p className="relative mt-2 line-clamp-3 text-[13px] leading-relaxed opacity-75">{l.description}</p>}
+      <span className="relative mt-auto flex items-center gap-3 rounded-xl bg-white p-2.5 pl-3 pt-2.5">
+        <span className="min-w-0 flex-1 truncate text-[13px]">{domain}</span>
+        <span
+          aria-hidden="true"
+          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-neutral-700 transition-colors group-hover:border-ink group-hover:bg-ink group-hover:text-white"
+        >
+          ↗
         </span>
-      </div>
+      </span>
     </a>
   );
 }

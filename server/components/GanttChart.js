@@ -472,7 +472,7 @@ export default function GanttChart({ rows }) {
 
       {selected && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-ink/55 px-4 py-6 backdrop-blur-[3px]"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-ink/40 px-4 py-6"
           onClick={() => setSelectedId(null)}
         >
           <div
@@ -480,7 +480,7 @@ export default function GanttChart({ rows }) {
             aria-modal="true"
             aria-labelledby="gantt-modal-title"
             onClick={(e) => e.stopPropagation()}
-            className="flex max-h-full w-full max-w-lg flex-col overflow-hidden rounded-3xl border-2 border-ink bg-white shadow-pop"
+            className="flex max-h-full w-full max-w-lg flex-col overflow-hidden rounded-3xl bg-white"
           >
             {/* The event site's own picture (lib/eventImages.js), when one is stored. */}
             {selected.image && (

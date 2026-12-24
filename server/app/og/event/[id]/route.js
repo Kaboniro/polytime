@@ -15,12 +15,12 @@ const SIZE = { width: 1200, height: 630 };
 // Status pill colours: the same palette tones as components/StatusPill.js,
 // as solid fills (an image has no translucency to blend over).
 const TONE = {
-  open: { bg: "#fe6d73", fg: "#1f2933" },
-  live: { bg: "#17c3b2", fg: "#1f2933" },
-  soon: { bg: "#ffcb77", fg: "#1f2933" },
+  open: { bg: "#cdf1ff", fg: "#13293d" },
+  live: { bg: "#c6edee", fg: "#13293d" },
+  soon: { bg: "#dfecea", fg: "#13293d" },
   ended: { bg: "#e3e3e3", fg: "#3d3d3d" },
-  ongoing: { bg: "#17c3b2", fg: "#1f2933" },
-  rolling: { bg: "#227c9d", fg: "#ffffff" },
+  ongoing: { bg: "#c6edee", fg: "#13293d" },
+  rolling: { bg: "#bcd9ed", fg: "#13293d" },
 };
 
 // Fonts come from Google Fonts' text-subset API: only the glyphs this image
@@ -38,7 +38,7 @@ async function googleFont(family, weight, text) {
 }
 
 // Titles are often Korean, Japanese or Chinese (the crawler keeps them in
-// their own language), which Nunito can't draw: add the matching Noto Sans.
+// their own language), which DM Sans can't draw: add the matching Noto Sans.
 function cjkFamily(text) {
   if (/[぀-ヿ]/.test(text)) return "Noto Sans JP";
   if (/[가-힯ᄀ-ᇿ]/.test(text)) return "Noto Sans KR";
@@ -49,8 +49,8 @@ function cjkFamily(text) {
 async function loadFonts(heavy, regular) {
   const all = heavy + regular;
   const wanted = [
-    ["Nunito", 900, heavy],
-    ["Nunito", 700, regular],
+    ["DM Sans", 700, heavy],
+    ["DM Sans", 500, regular],
   ];
   const cjk = cjkFamily(all);
   if (cjk) wanted.push([cjk, 700, all]);
@@ -98,30 +98,30 @@ export async function GET(_req, ctx) {
 
   return new ImageResponse(
     (
-      <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", background: "#ffffff", fontFamily: family, color: "#1f2933" }}>
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", height: 104, padding: "0 56px", background: "#fe6d73" }}>
+      <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", background: "#ffffff", fontFamily: family, color: "#13293d" }}>
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", height: 104, padding: "0 56px", background: "#cdf1ff" }}>
           <div style={{ display: "flex", alignItems: "center" }}>
             <Logo />
-            <div style={{ marginLeft: 16, fontSize: 40, fontWeight: 900 }}>PolyTime</div>
+            <div style={{ marginLeft: 16, fontSize: 40, fontWeight: 700 }}>PolyTime</div>
           </div>
-          <div style={{ fontSize: 26, fontWeight: 700 }}>3D art events</div>
+          <div style={{ fontSize: 26, fontWeight: 500 }}>3D art events</div>
         </div>
 
         <div style={{ display: "flex", flexDirection: "column", flex: 1, padding: "44px 56px 0" }}>
           <div style={{ display: "flex" }}>
-            <div style={{ display: "flex", padding: "8px 20px", borderRadius: 999, background: tone.bg, color: tone.fg, fontSize: 24, fontWeight: 900, letterSpacing: 1.5 }}>
+            <div style={{ display: "flex", padding: "8px 20px", borderRadius: 999, background: tone.bg, color: tone.fg, fontSize: 24, fontWeight: 700, letterSpacing: 1.5 }}>
               {status.label.toUpperCase()}
             </div>
           </div>
-          <div style={{ display: "flex", marginTop: 26, fontSize: titleSize, fontWeight: 900, lineHeight: 1.08, letterSpacing: -1 }}>{title}</div>
-          <div style={{ display: "flex", marginTop: "auto", fontSize: 34, fontWeight: 700 }}>
+          <div style={{ display: "flex", marginTop: 26, fontSize: titleSize, fontWeight: 700, lineHeight: 1.08, letterSpacing: -1 }}>{title}</div>
+          <div style={{ display: "flex", marginTop: "auto", fontSize: 34, fontWeight: 500 }}>
             {when}
             {deadline && <span style={{ marginLeft: 24, color: "#b4243f" }}>{deadline}</span>}
           </div>
-          <div style={{ display: "flex", marginTop: 10, marginBottom: 36, fontSize: 26, fontWeight: 700, color: "#5e5e5e" }}>{facts}</div>
+          <div style={{ display: "flex", marginTop: 10, marginBottom: 36, fontSize: 26, fontWeight: 500, color: "#5e5e5e" }}>{facts}</div>
         </div>
 
-        <div style={{ display: "flex", justifyContent: "flex-end", alignItems: "center", height: 56, padding: "0 56px", background: "#227c9d", color: "#ffffff", fontSize: 24, fontWeight: 700 }}>
+        <div style={{ display: "flex", justifyContent: "flex-end", alignItems: "center", height: 56, padding: "0 56px", background: "#bcd9ed", color: "#13293d", fontSize: 24, fontWeight: 500 }}>
           polytime.online
         </div>
       </div>

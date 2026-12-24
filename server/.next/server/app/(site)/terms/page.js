@@ -11,7 +11,7 @@ R.c("server/chunks/ssr/node_modules_next_dist_client_components_builtin_global-e
 R.c("server/chunks/ssr/[root-of-the-server]__1annc1d._.js")
 R.c("server/chunks/ssr/_03ry9e5._.js")
 R.c("server/chunks/ssr/_170jhev._.js")
-R.c("server/chunks/ssr/[root-of-the-server]__0yov53i._.js")
+R.c("server/chunks/ssr/[root-of-the-server]__1r6v4am._.js")
 R.c("server/chunks/ssr/node_modules_next_dist_1poh_qr._.js")
 R.c("server/chunks/ssr/_1k6qw0q._.js")
 R.c("server/chunks/ssr/_1yuhsjj._.js")
