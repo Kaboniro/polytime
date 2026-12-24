@@ -3,11 +3,11 @@
 // from the site palette so they need no image files and stay crisp at any
 // size. `mood` picks the expression; every one is decorative (aria-hidden) —
 // the message next to it says the same thing in words.
-const INK = "#13293d";
-const PINK = "#63d2ff";
-const TEAL = "#78d5d7";
-const APRICOT = "#bed8d4";
-const BLUE = "#2081c3";
+const INK = "#1b2430";
+const PINK = "#f9c3dc";
+const TEAL = "#9eeedb";
+const APRICOT = "#f5ef93";
+const BLUE = "#c9c6f7";
 const WHITE = "#ffffff";
 
 const stroke = { stroke: INK, strokeWidth: 3.5, strokeLinecap: "round", strokeLinejoin: "round" };

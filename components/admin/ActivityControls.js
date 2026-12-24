@@ -54,7 +54,7 @@ export default function ActivityControls({ range, page, pages }) {
         ))}
       </nav>
 
-      <label className="flex items-center gap-2 text-[11px] font-black uppercase tracking-[0.06em] text-neutral-500">
+      <label className="flex items-center gap-2 text-xs font-medium text-neutral-500">
         Page
         <select
           value={page || ""}

@@ -7,7 +7,7 @@
 export default function StatTile({ label, value, sub }) {
   return (
     <div className="rounded-2xl border border-neutral-800 bg-white px-4 py-3">
-      <p className="text-[11px] font-black uppercase tracking-[0.06em] text-neutral-500">{label}</p>
+      <p className="text-xs font-medium text-neutral-500">{label}</p>
       <p className="mt-1 text-2xl font-black text-ink">{value}</p>
       {sub && <p className="mt-0.5 text-[11px] leading-snug">{sub}</p>}
     </div>

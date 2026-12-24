@@ -42,7 +42,7 @@ export default async function ActivityPage({ searchParams }) {
 
   return (
     <div>
-      <div className="mb-6 border-b border-neutral-800 pb-4">
+      <div className="mb-6">
         <HeadingInfo as="h1" title="Activity">
           Visitors who accepted the cookie banner — a fraction of total traffic, not all of it. Nothing here
           is tied to a name or account, only a random id. Times are UTC. A <em>session</em> is one visitor's

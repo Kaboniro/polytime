@@ -111,14 +111,14 @@ export default function AdminQueue({ title, table, rows }) {
   if (rows.length === 0) {
     return (
       <div className="mb-8">
-        <h2 className="mb-2 text-[11px] font-black uppercase tracking-[0.08em] text-neutral-500">{title} · 0</h2>
+        <h2 className="mb-2 text-xs font-medium text-neutral-500">{title} · 0</h2>
         <p className={emptyBox}>Nothing here.</p>
       </div>
     );
   }
   return (
     <div className="mb-8">
-      <h2 className="mb-2 text-[11px] font-black uppercase tracking-[0.08em] text-neutral-500">
+      <h2 className="mb-2 text-xs font-medium text-neutral-500">
         {title} · {rows.length}
       </h2>
       <div className="overflow-hidden rounded-2xl border border-neutral-800 bg-white">
