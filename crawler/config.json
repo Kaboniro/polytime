@@ -595,5 +595,73 @@
   "search": {
     "recencyDays": 30,
     "pagesPerQuery": 2
+  },
+  "linkSearch": {
+    "_readme": "Link suggestions for the Links page. Each query is searched (any date) and the sites it turns up are filed as pending links under that category. Only a site's home page is kept (or /r/name on Reddit); domains already in the links table, any status, are skipped, so rejected sites never come back. At most perQuery sites per query and maxPerRun per run; the starting query rotates daily so each category gets a turn.",
+    "maxPerRun": 12,
+    "pageBudget": 60,
+    "perQuery": 2,
+    "queries": [
+      {
+        "category": "community",
+        "q": "3D artists community forum"
+      },
+      {
+        "category": "community",
+        "q": "Blender community discord server"
+      },
+      {
+        "category": "community",
+        "q": "3D modeling subreddit"
+      },
+      {
+        "category": "tool",
+        "q": "best Blender add-ons for 3D artists"
+      },
+      {
+        "category": "tool",
+        "q": "free 3D modeling plugins and tools"
+      },
+      {
+        "category": "software",
+        "q": "free 3D sculpting software"
+      },
+      {
+        "category": "software",
+        "q": "3D texturing software for artists"
+      },
+      {
+        "category": "asset-library",
+        "q": "free 3D models textures HDRI library"
+      },
+      {
+        "category": "asset-library",
+        "q": "free PBR materials website"
+      },
+      {
+        "category": "3d-printing",
+        "q": "printable 3D models site"
+      },
+      {
+        "category": "3d-printing",
+        "q": "3D printing slicer software"
+      },
+      {
+        "category": "tutorial",
+        "q": "Blender tutorials website for beginners"
+      },
+      {
+        "category": "tutorial",
+        "q": "learn 3D character modeling online"
+      },
+      {
+        "category": "job-board",
+        "q": "3D artist job board"
+      },
+      {
+        "category": "job-board",
+        "q": "CG VFX game art jobs site"
+      }
+    ]
   }
 }
