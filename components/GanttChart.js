@@ -31,7 +31,7 @@ const LANE_GAP = 3; // px, vertical gap between stacked bars in the same week
 // Lightness cycles through three steps so near hues still differ. All are
 // light enough for the dark label on the bar (contrast 8:1 or better).
 const GOLDEN_ANGLE = 137.508;
-const LIGHTNESS = [0.76, 0.7, 0.82];
+const LIGHTNESS = [0.9, 0.86, 0.93];
 const hueOf = (id) => ((Math.abs(Number(id)) || 0) * GOLDEN_ANGLE) % 360;
 
 // An archived (finished) event keeps its own hue but is washed out and hatched
@@ -44,15 +44,15 @@ function colorVars(id, { archived = false, thru = false } = {}) {
   const hue = hueOf(id).toFixed(1);
   if (archived) {
     return {
-      backgroundColor: `oklch(0.9 0.035 ${hue})`,
-      backgroundImage: `repeating-linear-gradient(135deg, oklch(0.78 0.06 ${hue} / 0.55) 0 2px, transparent 2px 6px)`,
-      color: "#555",
+      backgroundColor: `oklch(0.95 0.015 ${hue})`,
+      backgroundImage: `repeating-linear-gradient(135deg, oklch(0.85 0.03 ${hue} / 0.5) 0 2px, transparent 2px 6px)`,
+      color: "#6b7683",
       borderStyle: "dashed",
-      borderColor: `oklch(0.65 0.08 ${hue})`,
+      borderColor: `oklch(0.8 0.04 ${hue})`,
     };
   }
-  if (thru) return { backgroundColor: `oklch(0.9 0.06 ${hue})`, color: "#333" };
-  return { backgroundColor: `oklch(${LIGHTNESS[n % LIGHTNESS.length]} 0.13 ${hue})`, color: "#000" };
+  if (thru) return { backgroundColor: `oklch(0.95 0.035 ${hue})`, color: "#4a5563" };
+  return { backgroundColor: `oklch(${LIGHTNESS[n % LIGHTNESS.length]} 0.075 ${hue})`, color: "#1b2430" };
 }
 
 function chunk7(days) {
@@ -178,7 +178,7 @@ function MonthList({ rows, monthStart, monthEnd, onOpen }) {
                       aria-hidden="true"
                     />
                     <span className="flex min-w-0 flex-1 flex-col gap-1">
-                      <span className="font-extrabold text-ink">{r.title}</span>
+                      <span className="font-medium text-ink">{r.title}</span>
                       <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-neutral-400">
                         <span>{rangeLabel(r)}</span>
                         {r.deadlineLabel && (
@@ -206,8 +206,7 @@ function MonthList({ rows, monthStart, monthEnd, onOpen }) {
 }
 
 
-// A tall, slim arrow button down the calendar's side; the arrow itself stays
-// in view (sticky) while a long month scrolls past.
+// A small square arrow button beside the month title.
 function MonthArrow({ dir, onClick }) {
   const label = dir === "prev" ? "Previous month" : "Next month";
   return (
@@ -216,11 +215,9 @@ function MonthArrow({ dir, onClick }) {
       onClick={onClick}
       aria-label={label}
       title={label}
-      className="group flex w-9 shrink-0 justify-center rounded-2xl border border-neutral-800 bg-white text-neutral-400 transition-colors hover:border-ink hover:bg-neutral-900 hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 sm:w-11"
+      className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-neutral-800 bg-white text-lg leading-none text-neutral-400 transition-colors hover:bg-neutral-900 hover:text-ink"
     >
-      <span aria-hidden="true" className="sticky top-1/2 my-6 self-start text-2xl font-black leading-none">
-        {dir === "prev" ? "‹" : "›"}
-      </span>
+      <span aria-hidden="true">{dir === "prev" ? "‹" : "›"}</span>
     </button>
   );
 }
@@ -278,10 +275,12 @@ export default function GanttChart({ rows }) {
 
   return (
     <div>
-      <div className="min-w-0">
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-neutral-800 pb-4">
+      <div className="min-w-0 rounded-2xl border border-neutral-800 bg-white p-4 sm:p-5">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
-            <h2 className="min-w-[11ch] text-2xl font-black tracking-tight text-ink" aria-live="polite">
+            <MonthArrow dir="prev" onClick={() => setCurrentMonth((m) => subMonths(m, 1))} />
+            <MonthArrow dir="next" onClick={() => setCurrentMonth((m) => addMonths(m, 1))} />
+            <h2 className="ml-1 min-w-[10ch] text-[22px] font-medium tracking-tight text-ink" aria-live="polite">
               {format(currentMonth, "MMMM yyyy")}
             </h2>
             <button type="button" onClick={() => setCurrentMonth(startOfMonth(new Date()))} className={btnSecondary}>
@@ -332,20 +331,18 @@ export default function GanttChart({ rows }) {
           </p>
         )}
 
-        {/* Previous / next month on the calendar's left and right edges. */}
-        <div className="flex items-stretch gap-2 sm:gap-3">
-          <MonthArrow dir="prev" onClick={() => setCurrentMonth((m) => subMonths(m, 1))} />
-          <div className="min-w-0 flex-1">
+        <div>
+          <div className="min-w-0">
         {view === "list" ? (
           <MonthList rows={visibleRows} monthStart={monthStart} monthEnd={monthEnd} onOpen={open} />
         ) : (
           <>
             <p className="mb-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-neutral-500">
               <span className="inline-flex items-center gap-1.5">
-                <span className="text-sm leading-none text-orange-500" aria-hidden="true">◆</span> Submission deadline
+                <span className="text-sm leading-none text-teal-ink" aria-hidden="true">◆</span> Submission deadline
               </span>
               <span className="inline-flex items-center gap-1.5">
-                <span className="inline-block h-2.5 w-6 rounded-sm" style={{ backgroundColor: "oklch(0.9 0.06 230)" }} aria-hidden="true" />
+                <span className="inline-block h-2.5 w-6 rounded-sm" style={{ backgroundColor: "oklch(0.95 0.035 230)" }} aria-hidden="true" />
                 Slim bar: continues through the whole week
               </span>
               <span className="inline-flex items-center gap-1.5">
@@ -361,7 +358,7 @@ export default function GanttChart({ rows }) {
                   minHeight: 30 + weeks.reduce((sum, w) => sum + DATE_ROW_H + Math.max(w.height, LANE_H) + 6, 0),
                 }}
               >
-                <div className="grid shrink-0 grid-cols-7 border-b border-neutral-800 bg-neutral-900 text-center text-[11px] font-black uppercase tracking-[0.06em] text-neutral-500">
+                <div className="grid shrink-0 grid-cols-7 border-b border-neutral-800 bg-white text-center text-xs font-medium text-neutral-500">
                   {WEEKDAYS.map((d) => (
                     <div key={d} className="py-2">
                       {d}
@@ -372,7 +369,7 @@ export default function GanttChart({ rows }) {
                 {weeks.map((week, wi) => {
                   const rowH = DATE_ROW_H + Math.max(week.height, LANE_H) + 6;
                   return (
-                    <div key={wi} className={`relative border-b border-neutral-800 last:border-b-0 ${week.days.some((d) => isToday(d)) ? "bg-apricot/15" : ""}`} style={{ flex: "1 1 0", minHeight: rowH }}>
+                    <div key={wi} className={`relative border-b border-neutral-800 last:border-b-0 ${week.days.some((d) => isToday(d)) ? "bg-go-wash/40" : ""}`} style={{ flex: "1 1 0", minHeight: rowH }}>
                       <div className="absolute inset-0 grid grid-cols-7">
                         {week.days.map((day, di) => {
                           const inMonth = isSameMonth(day, currentMonth);
@@ -383,14 +380,14 @@ export default function GanttChart({ rows }) {
                               key={day.toISOString()}
                               aria-current={today ? "date" : undefined}
                               className={`flex items-start justify-between border-r border-neutral-800 px-1.5 pt-1 text-xs last:border-r-0 ${
-                                today ? "bg-apricot/40 ring-2 ring-inset ring-apricot" : ""
+                                today ? "bg-go-wash" : ""
                               }`}
                             >
                               {today ? (
                                 // Fits the DATE_ROW_H line above the bars.
-                                <span className="inline-flex h-[18px] items-center gap-1 rounded-full bg-apricot px-2 text-[11px] font-bold text-ink">
+                                <span className="inline-flex h-[18px] items-center gap-1 rounded-full bg-teal px-2 text-[11px] font-medium text-white">
                                   {format(day, "d")}
-                                  <span className="font-semibold uppercase tracking-wide">Today</span>
+                                  <span>Today</span>
                                 </span>
                               ) : (
                                 <span className={inMonth ? "text-neutral-400" : "text-neutral-700"}>{format(day, "d")}</span>
@@ -401,7 +398,7 @@ export default function GanttChart({ rows }) {
                                   onClick={() => open(due[0].id)}
                                   title={`Submission deadline:\n${due.map((r) => `• ${r.title}`).join("\n")}`}
                                   aria-label={`Submission deadline for ${due.map((r) => r.title).join(", ")}`}
-                                  className="relative z-10 inline-flex h-[18px] items-center gap-0.5 rounded-full px-1 text-[11px] font-bold leading-none text-orange-500 hover:bg-orange-500/15 focus-visible:outline focus-visible:outline-2 focus-visible:outline-orange-500/70"
+                                  className="relative z-10 inline-flex h-[18px] items-center gap-0.5 rounded-full px-1 text-[11px] font-medium leading-none text-teal-ink hover:bg-go-wash"
                                 >
                                   <span aria-hidden="true">◆</span>
                                   {due.length > 1 && <span>{due.length}</span>}
@@ -425,8 +422,8 @@ export default function GanttChart({ rows }) {
                               onClick={() => open(r.id)}
                               title={`${r.title}${status}\n${rangeLabel(r)}${r.deadlineLabel ? `\nDeadline ${r.deadlineLabel}` : ""}`}
                               aria-current={selectedId === r.id ? "true" : undefined}
-                              className={`pointer-events-auto absolute flex items-center gap-1 overflow-hidden px-1.5 text-left font-medium transition-all ease-out hover:brightness-105 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-orange-500/70 motion-reduce:animate-none ${
-                                thru ? "text-[10px]" : "border border-black/10 text-[11px]"
+                              className={`pointer-events-auto absolute flex items-center gap-1 overflow-hidden px-1.5 text-left font-medium transition-all ease-out hover:brightness-[0.97] motion-reduce:animate-none ${
+                                thru ? "text-[10px]" : "text-[11px]"
                               } ${selectedId === r.id ? "outline outline-2 outline-offset-1" : ""} animate-[gantt-grow_420ms_ease-out_both]`}
                               style={{
                                 left: `calc(${(seg.startCol / 7) * 100}% + ${seg.startsHere ? 2 : 0}px)`,
@@ -455,7 +452,6 @@ export default function GanttChart({ rows }) {
           </>
         )}
           </div>
-          <MonthArrow dir="next" onClick={() => setCurrentMonth((m) => addMonths(m, 1))} />
         </div>
 
         {visibleRows.length === 0 && (
@@ -505,7 +501,7 @@ export default function GanttChart({ rows }) {
                     </div>
                   )}
                   {selected.phase === "archived" && <p className={`mb-1 ${eyebrow}`}>Ended</p>}
-                  <h4 id="gantt-modal-title" className="text-xl font-black leading-snug text-ink">
+                  <h4 id="gantt-modal-title" className="text-xl font-medium leading-snug text-ink">
                     {selected.title}
                   </h4>
                   {selected.host && <p className="mt-0.5 text-neutral-400">Hosted by {selected.host}</p>}
