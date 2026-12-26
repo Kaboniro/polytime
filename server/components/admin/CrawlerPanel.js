@@ -104,13 +104,16 @@ export default function CrawlerPanel({ initial }) {
     <section className={`p-4 ${sidePanel}`}>
       <div className="flex items-center gap-2">
         <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${dot}`} aria-hidden="true" />
-        <h2 className={eyebrow}>Event crawler</h2>
+        <h2 className={eyebrow}>Crawler</h2>
       </div>
       <p className="mt-1 text-sm font-extrabold text-ink" aria-live="polite">{label}</p>
 
       <div className="mt-3 flex flex-wrap gap-2">
-        <button type="button" className={btn} disabled={busy || !state.online || running} onClick={() => act("run")}>
-          Run now
+        <button type="button" className={btn} disabled={busy || !state.online || running} onClick={() => act("run-events")}>
+          Run events
+        </button>
+        <button type="button" className={btn} disabled={busy || !state.online || running} onClick={() => act("run-links")}>
+          Run links
         </button>
         {state.paused ? (
           <button type="button" className={btn} disabled={busy || !state.online} onClick={() => act("resume")}>
@@ -122,6 +125,7 @@ export default function CrawlerPanel({ initial }) {
           </button>
         )}
       </div>
+      <p className="mt-2 text-xs text-neutral-500">Scheduled runs find events and links together.</p>
       {error && <p className="mt-2 text-xs text-red-400">{error}</p>}
 
       <dl className="mt-4 grid grid-cols-2 gap-x-3 gap-y-2 rounded-xl border border-neutral-800 bg-white px-3 py-2.5 text-xs">
