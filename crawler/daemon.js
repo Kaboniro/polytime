@@ -96,14 +96,15 @@ async function start() {
 
   let running = false;
 
-  async function doRun(trigger) {
+  // kind: "all" (the schedule: events, then links), "events" or "links".
+  async function doRun(trigger, kind = "all") {
     running = true;
     const runId = Number(db.prepare("INSERT INTO crawler_runs (started_at, trigger) VALUES (?, ?)").run(nowIso(), trigger).lastInsertRowid);
     setState({ state: "running", run_requested: 0, current_note: "Starting" });
     say(`run ${runId} started (${trigger}).`);
     try {
       const stats = await runCrawl(
-        { maxPages: schedule.maxPagesPerRun },
+        { maxPages: schedule.maxPagesPerRun, ...(kind === "events" ? { links: false } : kind === "links" ? { linksOnly: true } : {}) },
         {
           db,
           log: () => {},
@@ -136,7 +137,10 @@ async function start() {
     setState({}); // heartbeat, also while a run is in progress
     if (running) return;
     const s = db.prepare("SELECT paused, run_requested, next_run_at FROM crawler_state WHERE id = 1").get();
-    if (s.run_requested) return doRun("manual");
+    if (s.run_requested) {
+      const kind = s.run_requested === 2 ? "events" : s.run_requested === 3 ? "links" : "all";
+      return doRun(kind === "all" ? "manual" : `manual (${kind})`, kind);
+    }
     if (!s.paused && s.next_run_at && Date.now() >= Date.parse(s.next_run_at)) return doRun(lastRun ? "schedule" : "startup");
   }
 

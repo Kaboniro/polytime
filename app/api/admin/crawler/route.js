@@ -11,6 +11,10 @@ export async function GET() {
   return NextResponse.json(getCrawlerStatus());
 }
 
+// run_requested: 1 = events and links (as on the schedule), 2 = events only,
+// 3 = links only.
+const RUN_KIND = { run: 1, "run-events": 2, "run-links": 3 };
+
 // The dashboard only sets flags; the daemon (crawler/daemon.js) polls them
 // every few seconds and acts.
 export async function POST(req) {
@@ -19,7 +23,7 @@ export async function POST(req) {
 
   const { action } = await req.json();
   const db = getDb();
-  if (action === "run") {
+  if (RUN_KIND[action]) {
     const { state } = getCrawlerStatus();
     if (!state.online) {
       return NextResponse.json({ error: "The crawler isn't running." }, { status: 409 });
@@ -27,7 +31,7 @@ export async function POST(req) {
     if (state.state === "running") {
       return NextResponse.json({ error: "A run is already in progress." }, { status: 409 });
     }
-    db.prepare("UPDATE crawler_state SET run_requested = 1 WHERE id = 1").run();
+    db.prepare("UPDATE crawler_state SET run_requested = ? WHERE id = 1").run(RUN_KIND[action]);
   } else if (action === "pause" || action === "resume") {
     db.prepare("UPDATE crawler_state SET paused = ? WHERE id = 1").run(action === "pause" ? 1 : 0);
   } else {
