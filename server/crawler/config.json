@@ -589,6 +589,7 @@
   ],
   "schedule": {
     "intervalMinutes": 1440,
+    "linksIntervalMinutes": 1440,
     "maxPagesPerRun": 400,
     "startDelaySeconds": 30
   },

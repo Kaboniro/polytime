@@ -195,6 +195,11 @@ function init(db) {
   if (!eventCols.some((c) => c.name === "no_ai")) {
     db.exec("ALTER TABLE events ADD COLUMN no_ai INTEGER NOT NULL DEFAULT 0");
   }
+  // Links have their own crawl schedule (crawler/daemon.js).
+  const crawlerCols = db.prepare("PRAGMA table_info(crawler_state)").all();
+  if (!crawlerCols.some((c) => c.name === "links_next_run_at")) {
+    db.exec("ALTER TABLE crawler_state ADD COLUMN links_next_run_at TEXT");
+  }
   const linkCols = db.prepare("PRAGMA table_info(links)").all();
   if (!linkCols.some((c) => c.name === "no_ai")) {
     db.exec("ALTER TABLE links ADD COLUMN no_ai INTEGER NOT NULL DEFAULT 0");

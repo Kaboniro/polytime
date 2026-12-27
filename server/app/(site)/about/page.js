@@ -1,5 +1,6 @@
 import { getContactEmail, mailto } from "@/lib/contact";
 import PageHeader from "@/components/PageHeader";
+import ArtistCredit from "@/components/ArtistCredit";
 import { panel, textLink } from "@/lib/ui";
 
 export const dynamic = "force-dynamic";
@@ -48,6 +49,7 @@ export default function AboutPage() {
         className="h-40 w-full rounded-xl object-cover"
         style={{ objectPosition: "50% 45%" }}
       />
+      <ArtistCredit />
       <div className="px-3 pb-3 pt-3">
 
       <Section title="Overview">

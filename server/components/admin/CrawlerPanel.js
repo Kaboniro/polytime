@@ -94,7 +94,8 @@ export default function CrawlerPanel({ initial }) {
     label = "Paused";
     dot = "bg-apricot";
   } else {
-    label = now && Date.parse(state.next_run_at) <= now ? "Idle — run due, starting shortly" : `Idle — next run ${ago(state.next_run_at, now)}`;
+    const due = (t) => now && t && Date.parse(t) <= now;
+    label = due(state.next_run_at) || due(state.links_next_run_at) ? "Idle — run due, starting shortly" : "Idle";
     dot = "bg-go";
   }
 
@@ -125,7 +126,12 @@ export default function CrawlerPanel({ initial }) {
           </button>
         )}
       </div>
-      <p className="mt-2 text-xs text-neutral-500">Scheduled runs find events and links together.</p>
+      {state.online && (
+        <p className="mt-2 text-xs text-neutral-500">
+          Next events run {ago(state.next_run_at, now)}
+          {state.links_next_run_at ? <> · next links run {ago(state.links_next_run_at, now)}</> : null}
+        </p>
+      )}
       {error && <p className="mt-2 text-xs text-red-400">{error}</p>}
 
       <dl className="mt-4 grid grid-cols-2 gap-x-3 gap-y-2 rounded-xl border border-neutral-800 bg-white px-3 py-2.5 text-xs">

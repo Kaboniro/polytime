@@ -3,6 +3,7 @@ import GeoIcon from "@/components/GeoIcon";
 import JsonLd from "@/components/JsonLd";
 import { fillFor } from "@/components/EventTile";
 import { imageForId } from "@/components/SideImage";
+import ArtistCredit from "@/components/ArtistCredit";
 import StatusPill from "@/components/StatusPill";
 import { eventCalendarLinks } from "@/lib/calendarLinks";
 import { EVENT_CATEGORIES, EVENT_TYPES, labelFor } from "@/lib/constants";
@@ -141,6 +142,7 @@ export default async function EventPage({ params }) {
               <StatusPill status={status} />
             </span>
           </div>
+          {!pic && <ArtistCredit />}
 
           <div className="px-3 pb-4 pt-6 sm:px-5">
             <h1 className="text-[28px] font-medium leading-tight tracking-tight text-ink sm:text-[32px]">{e.title}</h1>

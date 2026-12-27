@@ -5,6 +5,7 @@ import PageHeader from "@/components/PageHeader";
 import LocationPicker from "@/components/LocationPicker";
 import { btnPrimary, fieldHint, fieldLabel, input, panel, segment, segmented, textLink } from "@/lib/ui";
 import { EVENT_CATEGORIES, EVENT_TYPES, LINK_CATEGORIES, QUERY_KINDS } from "@/lib/constants";
+import ArtistCredit from "@/components/ArtistCredit";
 import { geographyGroups } from "@/lib/geography";
 
 const TABS = [
@@ -315,6 +316,7 @@ export default function SubmitPage() {
                 className="h-40 w-full rounded-xl object-cover"
                 style={{ objectPosition: "30% 55%" }}
               />
+              <ArtistCredit />
               <div className="px-2 pb-3 pt-6 sm:px-3">
                 {tab === "event" && <EventForm onDone={() => setDone(true)} />}
                 {tab === "link" && <LinkForm onDone={() => setDone(true)} />}
