@@ -14,7 +14,9 @@ const { runCrawl, config } = require("./crawl");
 
 const ROOT = path.join(__dirname, "..");
 const TICK_MS = 5000;
-const schedule = { intervalMinutes: 1440, maxPagesPerRun: 150, startDelaySeconds: 30, ...(config.schedule || {}) };
+// Events and links are crawled on separate schedules (intervalMinutes and
+// linksIntervalMinutes); only one run happens at a time.
+const schedule = { intervalMinutes: 1440, linksIntervalMinutes: 1440, maxPagesPerRun: 150, startDelaySeconds: 30, ...(config.schedule || {}) };
 if (process.env.CRAWL_INTERVAL_MINUTES) schedule.intervalMinutes = Number(process.env.CRAWL_INTERVAL_MINUTES) || schedule.intervalMinutes;
 
 const say = (...a) => console.log("[crawler]", ...a);
@@ -51,6 +53,9 @@ db.exec(`
   );
 `);
 db.exec("INSERT OR IGNORE INTO crawler_state (id) VALUES (1)");
+if (!db.prepare("PRAGMA table_info(crawler_state)").all().some((c) => c.name === "links_next_run_at")) {
+  db.exec("ALTER TABLE crawler_state ADD COLUMN links_next_run_at TEXT");
+}
 
 const alive = (pid) => {
   try {
@@ -87,16 +92,29 @@ async function start() {
     db.prepare(`UPDATE crawler_state SET ${sets} WHERE id = 1`).run({ ...fields, hb: nowIso() });
   };
 
-  // Resume the schedule from the last finished run, so restarting the app (or
-  // this process) doesn't trigger a fresh crawl every time.
-  const lastRun = db.prepare("SELECT finished_at FROM crawler_runs WHERE finished_at IS NOT NULL ORDER BY id DESC LIMIT 1").get();
+  // Resume each schedule from its last finished run, so restarting the app (or
+  // this process) doesn't trigger a fresh crawl every time. Link runs are the
+  // ones whose trigger mentions "links"; everything else counted as events.
+  const lastRun = db.prepare("SELECT finished_at FROM crawler_runs WHERE finished_at IS NOT NULL AND trigger NOT LIKE '%links%' ORDER BY id DESC LIMIT 1").get();
+  const lastLinks = db.prepare("SELECT finished_at FROM crawler_runs WHERE finished_at IS NOT NULL AND trigger LIKE '%links%' ORDER BY id DESC LIMIT 1").get();
   const dueAt = lastRun ? Date.parse(lastRun.finished_at) + schedule.intervalMinutes * 60000 : Date.now() + schedule.startDelaySeconds * 1000;
-  setState({ state: "idle", pid: process.pid, next_run_at: new Date(Math.max(dueAt, Date.now() + 5000)).toISOString(), current_note: null });
-  say(`started (pid ${process.pid}); next run ${db.prepare("SELECT next_run_at FROM crawler_state WHERE id = 1").get().next_run_at}, then every ${schedule.intervalMinutes} min.`);
+  // With no link run yet, start halfway between event runs so the two don't queue up together.
+  const linksDueAt = lastLinks ? Date.parse(lastLinks.finished_at) + schedule.linksIntervalMinutes * 60000 : dueAt + (schedule.intervalMinutes * 60000) / 2;
+  const notBeforeSoon = (t) => new Date(Math.max(t, Date.now() + 5000)).toISOString();
+  setState({ state: "idle", pid: process.pid, next_run_at: notBeforeSoon(dueAt), links_next_run_at: notBeforeSoon(linksDueAt), current_note: null });
+  const st = db.prepare("SELECT next_run_at, links_next_run_at FROM crawler_state WHERE id = 1").get();
+  say(`started (pid ${process.pid}); next events run ${st.next_run_at} (every ${schedule.intervalMinutes} min), next links run ${st.links_next_run_at} (every ${schedule.linksIntervalMinutes} min).`);
 
   let running = false;
 
-  // kind: "all" (the schedule: events, then links), "events" or "links".
+  // kind: "events", "links" or "all" (both in one run; not used by the dashboard).
+  // The finished kind's own next run is pushed back; the other's is untouched.
+  const nextFields = (kind, minutesFor) => {
+    const f = {};
+    if (kind !== "links") f.next_run_at = later(minutesFor(schedule.intervalMinutes));
+    if (kind !== "events") f.links_next_run_at = later(minutesFor(schedule.linksIntervalMinutes));
+    return f;
+  };
   async function doRun(trigger, kind = "all") {
     running = true;
     const runId = Number(db.prepare("INSERT INTO crawler_runs (started_at, trigger) VALUES (?, ?)").run(nowIso(), trigger).lastInsertRowid);
@@ -115,12 +133,12 @@ async function start() {
         nowIso(), stats.pages, stats.searches, stats.candidates, stats.added, JSON.stringify({ found: stats.found, links: stats.links, linksAdded: stats.linksAdded, unreachable: stats.unreachable }), runId
       );
       say(`run ${runId} done: ${stats.pages} pages, ${stats.added} event(s) and ${stats.linksAdded || 0} link(s) added to the review queue.`);
-      setState({ state: "idle", current_note: null, next_run_at: later(schedule.intervalMinutes * 60000 * (0.9 + Math.random() * 0.2)) });
+      setState({ state: "idle", current_note: null, ...nextFields(kind, (m) => m * 60000 * (0.9 + Math.random() * 0.2)) });
     } catch (e) {
       db.prepare("UPDATE crawler_runs SET finished_at = ?, status = 'error', error = ? WHERE id = ?").run(nowIso(), String(e.message || e).slice(0, 500), runId);
       say(`run ${runId} failed: ${e.message || e}`);
       // Retry sooner than a full interval, but not in a tight loop.
-      setState({ state: "idle", current_note: null, next_run_at: later(Math.min(schedule.intervalMinutes, 30) * 60000) });
+      setState({ state: "idle", current_note: null, ...nextFields(kind, (m) => Math.min(m, 30) * 60000) });
     } finally {
       running = false;
     }
@@ -136,12 +154,14 @@ async function start() {
     }
     setState({}); // heartbeat, also while a run is in progress
     if (running) return;
-    const s = db.prepare("SELECT paused, run_requested, next_run_at FROM crawler_state WHERE id = 1").get();
+    const s = db.prepare("SELECT paused, run_requested, next_run_at, links_next_run_at FROM crawler_state WHERE id = 1").get();
     if (s.run_requested) {
       const kind = s.run_requested === 2 ? "events" : s.run_requested === 3 ? "links" : "all";
       return doRun(kind === "all" ? "manual" : `manual (${kind})`, kind);
     }
-    if (!s.paused && s.next_run_at && Date.now() >= Date.parse(s.next_run_at)) return doRun(lastRun ? "schedule" : "startup");
+    if (s.paused) return;
+    if (s.next_run_at && Date.now() >= Date.parse(s.next_run_at)) return doRun(lastRun ? "schedule (events)" : "startup (events)", "events");
+    if (s.links_next_run_at && Date.now() >= Date.parse(s.links_next_run_at)) return doRun("schedule (links)", "links");
   }
 
   function shutdown() {
