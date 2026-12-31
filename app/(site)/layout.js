@@ -16,6 +16,7 @@ import { websiteJsonLd } from "@/lib/seo";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_TAGLINE, siteUrl } from "@/lib/site";
 import CookiePrefsLink from "@/components/CookiePrefsLink";
 import NavLinks from "@/components/NavLinks";
+import { FestiveGarland, FestiveHat, FestiveSky, FestiveSnowPile, FestiveStrip } from "@/components/Festive";
 import { HexClockLogo } from "@/components/polytime-ui";
 
 // DM Sans: a soft, clean sans for the light app look. (Variable name
@@ -93,10 +94,14 @@ export default async function SiteLayout({ children }) {
             under it. Logo | tabs | Submit on one 72px row from md up; on
             phones the tabs drop to a second row that scrolls sideways. Its
             height is --site-header-h (app/globals.css) — keep them in step. */}
+        <FestiveStrip />
         <header className="sticky top-0 z-40 border-b border-neutral-800 bg-white text-ink">
           <div className="mx-auto grid max-w-[1360px] grid-cols-[1fr_auto] items-center gap-x-3 px-4 pt-3 sm:px-8 md:h-[72px] md:grid-cols-[auto_1fr_auto] md:gap-x-10 md:pt-0">
             <a href="/" className="flex items-center gap-2 text-[17px] tracking-tight text-ink">
-              <HexClockLogo size={26} />
+              <span className="relative inline-flex">
+                <HexClockLogo size={26} />
+                <FestiveHat />
+              </span>
               <span>
                 <span className="font-normal">Poly</span>
                 <span className="font-semibold">Time</span>
@@ -112,11 +117,14 @@ export default async function SiteLayout({ children }) {
               Submit an event
             </a>
           </div>
+          <FestiveGarland />
         </header>
         <main className="mx-auto w-full max-w-[1360px] flex-1 px-4 pt-8 pb-16 sm:px-8">{children}</main>
-        <footer className="border-t border-neutral-800 bg-white">
-          <div className="mx-auto flex max-w-[1360px] flex-wrap items-center gap-x-6 gap-y-3 px-4 py-6 text-[13px] text-neutral-500 sm:px-8">
-            <span className="flex items-center gap-2 text-ink">
+        <FestiveSky />
+        <footer className="relative bg-ink">
+          <FestiveSnowPile />
+          <div className="mx-auto flex max-w-[1360px] flex-wrap items-center gap-x-6 gap-y-3 px-4 py-6 text-[13px] text-white/65 sm:px-8">
+            <span className="flex items-center gap-2 text-white">
               <HexClockLogo size={20} />
               <span>
                 <span className="font-normal">Poly</span>
@@ -126,11 +134,11 @@ export default async function SiteLayout({ children }) {
             <span className="hidden sm:inline">A community-curated calendar of 3D art events.</span>
             <span className="flex-1" aria-hidden="true" />
             <nav aria-label="Footer" className="flex flex-wrap gap-x-5 gap-y-2">
-              <a href="/competitions" className="hover:text-ink">Topics</a>
-              <a href="/about" className="hover:text-ink">About</a>
-              <a href="/submit" className="hover:text-ink">Submit</a>
-              <a href="/terms" className="hover:text-ink">Terms of Service</a>
-              <CookiePrefsLink className="hover:text-ink" />
+              <a href="/competitions" className="hover:text-white">Topics</a>
+              <a href="/about" className="hover:text-white">About</a>
+              <a href="/submit" className="hover:text-white">Submit</a>
+              <a href="/terms" className="hover:text-white">Terms of Service</a>
+              <CookiePrefsLink className="hover:text-white" />
             </nav>
           </div>
         </footer>

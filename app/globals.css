@@ -305,3 +305,31 @@ html {
   outline: 2px solid var(--color-ink);
   outline-offset: 2px;
 }
+
+/* ---------- Seasonal decorations (components/Festive.js) ---------- */
+@keyframes pt-snowfall {
+  0% { transform: translate3d(0, -2vh, 0); }
+  50% { transform: translate3d(var(--pt-sway, 20px), 50vh, 0); }
+  100% { transform: translate3d(0, 105vh, 0); }
+}
+@keyframes pt-confetti-fall {
+  0% { transform: translate3d(0, -2vh, 0) rotate(0deg); opacity: 1; }
+  85% { opacity: 1; }
+  100% { transform: translate3d(var(--pt-sway, 0px), 105vh, 0) rotate(var(--pt-spin, 720deg)); opacity: 0; }
+}
+@keyframes pt-swing-kf {
+  0%, 100% { transform: translateX(-50%) rotate(-7deg); }
+  50% { transform: translateX(-50%) rotate(7deg); }
+}
+@keyframes pt-twinkle-kf {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.35; transform: scale(0.75); }
+}
+.pt-snow { animation: pt-snowfall linear infinite; will-change: transform; }
+.pt-confetti { animation: pt-confetti-fall cubic-bezier(0.25, 0.6, 0.4, 1) both; will-change: transform; }
+.pt-swing { transform-origin: top center; transform: translateX(-50%); animation: pt-swing-kf ease-in-out infinite; }
+.pt-twinkle { display: inline-block; animation: pt-twinkle-kf 2.4s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .pt-festive-sky { display: none; }
+  .pt-swing, .pt-twinkle { animation: none; }
+}
