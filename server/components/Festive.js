@@ -40,7 +40,7 @@ export function FestiveStrip() {
   const year = new Date().getFullYear() + (season === "christmas" ? 1 : 0);
   const ny = season === "newyear";
   return (
-    <div className={`relative overflow-hidden bg-ink text-white ${ny ? "h-14" : ""}`}>
+    <div className={`relative overflow-hidden bg-ink text-white ${ny ? "h-16" : ""}`}>
       {ny && <Fireworks />}
       <p className={`relative mx-auto flex max-w-[1360px] items-center justify-center gap-2 px-10 text-center text-[13px] ${ny ? "h-full" : "py-2"}`}>
         <span aria-hidden="true" className="pt-twinkle text-lemon">✦</span>
@@ -68,22 +68,32 @@ export function FestiveStrip() {
   );
 }
 
-// New Year fireworks bursting behind the greeting strip's text: rockets rise
-// from the bottom edge and pop into sparks that fall and fade.
+// New Year fireworks behind the greeting strip's text. Rockets climb on a
+// trail of embers and burst in one of several styles: a round peony, a crisp
+// ring, a drooping gold willow, a two-colour burst, or a crossette whose
+// sparks split again. Sparks streak, glow where they overlap ("lighter"
+// blending on the dark strip), and crackle as they fade; each burst opens with
+// a soft flash. The canvas paints its own dark background each frame at low
+// opacity, which leaves short light trails. Most launches keep to the sides so
+// the text stays readable.
+const FW_COLORS = ["#f4c430", "#ff6b6b", "#5ad1ff", "#4fd1b8", "#c9c6f7", "#f9a8d4", "#ffffff"];
+const FW_BG = "27, 36, 48"; // --color-ink
+
 function Fireworks() {
   const ref = useRef(null);
   useEffect(() => {
     const canvas = ref.current;
     if (!canvas || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const ctx = canvas.getContext("2d");
-    const COLORS = ["#f4c430", "#ff5a5f", "#5ad1ff", "#9eeedb", "#c9c6f7", "#ffffff", "#f9cdb0"];
     let W = 0;
     let H = 0;
     let rockets = [];
     let sparks = [];
+    let flashes = [];
     let raf = 0;
     let last = performance.now();
-    let nextLaunch = 0;
+    let nextLaunch = performance.now() + 300;
+    const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
     const resize = () => {
       const dpr = window.devicePixelRatio || 1;
       W = canvas.clientWidth;
@@ -91,22 +101,47 @@ function Fireworks() {
       canvas.width = Math.round(W * dpr);
       canvas.height = Math.round(H * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.fillStyle = `rgb(${FW_BG})`;
+      ctx.fillRect(0, 0, W, H);
     };
     const launch = () => {
+      // 75% from the outer thirds, so bursts rarely sit right behind the text.
+      const side = Math.random();
+      const x = side < 0.75 ? (Math.random() < 0.5 ? 0.03 + Math.random() * 0.27 : 0.7 + Math.random() * 0.27) : 0.3 + Math.random() * 0.4;
       rockets.push({
-        x: W * (0.05 + Math.random() * 0.9),
-        y: H + 2,
-        vy: -(70 + Math.random() * 40),
-        top: H * (0.2 + Math.random() * 0.35),
-        c: COLORS[Math.floor(Math.random() * COLORS.length)],
+        x: W * x,
+        y: H + 4,
+        vx: (Math.random() - 0.5) * 14,
+        vy: -(95 + Math.random() * 45),
+        top: H * (0.18 + Math.random() * 0.3),
+        c: pick(FW_COLORS),
+        emberT: 0,
       });
     };
+    const spark = (x, y, vx, vy, c, o = {}) =>
+      sparks.push({ x, y, px: x, py: y, vx, vy, c, life: 1, decay: o.decay ?? 0.75 + Math.random() * 0.35, g: o.g ?? 38, drag: o.drag ?? 0.9, w: o.w ?? 1.9, crackle: o.crackle ?? Math.random() < 0.35, split: o.split || 0 });
     const burst = (r) => {
-      const n = 34 + Math.floor(Math.random() * 18);
+      const type = pick(["peony", "peony", "ring", "willow", "double", "crossette"]);
+      const c2 = pick(FW_COLORS.filter((c) => c !== r.c));
+      flashes.push({ x: r.x, y: r.y, life: 1, c: r.c });
+      const n = type === "ring" ? 36 : type === "willow" ? 40 : 52;
       for (let i = 0; i < n; i++) {
-        const a = (i / n) * Math.PI * 2 + Math.random() * 0.2;
-        const sp = 36 + Math.random() * 46;
-        sparks.push({ x: r.x, y: r.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp * 0.7, life: 1, c: Math.random() < 0.8 ? r.c : "#ffffff" });
+        const a = (i / n) * Math.PI * 2 + (type === "ring" ? 0 : Math.random() * 0.25);
+        let sp = type === "ring" ? 88 : 52 + Math.random() * 52;
+        let c = r.c;
+        const o = {};
+        if (type === "willow") {
+          c = "#f4c430";
+          sp = 40 + Math.random() * 34;
+          Object.assign(o, { decay: 0.38 + Math.random() * 0.15, g: 46, drag: 0.55, w: 1.1, crackle: true });
+        } else if (type === "double" && i % 2) {
+          c = c2;
+          sp *= 0.55;
+        } else if (type === "crossette" && i % 5 === 0) {
+          Object.assign(o, { split: 0.45, w: 1.8, decay: 0.9 });
+        }
+        // Squashed vertically: the strip is wide and short.
+        spark(r.x, r.y, Math.cos(a) * sp, Math.sin(a) * sp * 0.62, c, o);
       }
     };
     const tick = (now) => {
@@ -114,33 +149,84 @@ function Fireworks() {
       last = now;
       if (now > nextLaunch) {
         launch();
-        nextLaunch = now + 220 + Math.random() * 480;
+        if (Math.random() < 0.25) launch(); // the odd salvo
+        nextLaunch = now + 420 + Math.random() * 760;
       }
-      ctx.clearRect(0, 0, W, H);
+      // Fade what was drawn last frame towards the strip colour: light trails.
+      ctx.globalCompositeOperation = "source-over";
+      ctx.fillStyle = `rgba(${FW_BG}, 0.17)`;
+      ctx.fillRect(0, 0, W, H);
+      ctx.globalCompositeOperation = "lighter";
+
+      // Flashes: a quick soft glow where a shell opens.
+      flashes = flashes.filter((fl) => (fl.life -= dt * 9) > 0);
+      for (const fl of flashes) {
+        const g = ctx.createRadialGradient(fl.x, fl.y, 0, fl.x, fl.y, 14);
+        g.addColorStop(0, `rgba(255,255,255,${0.32 * fl.life})`);
+        g.addColorStop(1, "rgba(255,255,255,0)");
+        ctx.fillStyle = g;
+        ctx.fillRect(fl.x - 14, fl.y - 14, 28, 28);
+      }
+
       rockets = rockets.filter((r) => {
+        const px = r.x;
+        const py = r.y;
+        r.vy += 40 * dt;
+        r.x += r.vx * dt;
         r.y += r.vy * dt;
-        ctx.fillStyle = r.c;
-        ctx.fillRect(r.x - 0.75, r.y, 1.5, 4);
-        if (r.y <= r.top) {
+        ctx.strokeStyle = "rgba(255, 236, 180, 0.9)";
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(px, py);
+        ctx.lineTo(r.x, r.y);
+        ctx.stroke();
+        // Embers dropping off the rocket's tail.
+        r.emberT += dt;
+        if (r.emberT > 0.03) {
+          r.emberT = 0;
+          spark(r.x, r.y + 2, (Math.random() - 0.5) * 10, 8 + Math.random() * 10, "#f4c430", { decay: 2.4, g: 20, w: 0.9, crackle: false });
+        }
+        if (r.y <= r.top || r.vy > -12) {
           burst(r);
           return false;
         }
         return true;
       });
-      sparks = sparks.filter((p) => p.life > 0);
-      for (const p of sparks) {
-        p.vy += 30 * dt;
-        p.vx *= 0.985;
+
+      const drag0 = dt;
+      const born = [];
+      sparks = sparks.filter((p) => {
+        p.px = p.x;
+        p.py = p.y;
+        const k = Math.pow(p.drag, drag0 * 3);
+        p.vx *= k;
+        p.vy = p.vy * k + p.g * dt;
         p.x += p.vx * dt;
         p.y += p.vy * dt;
-        p.life -= dt * 0.75;
-        ctx.globalAlpha = Math.max(0, p.life);
-        ctx.fillStyle = p.c;
+        p.life -= p.decay * dt;
+        if (p.split && 1 - p.life > p.split) {
+          // Crossette: split into four smaller sparks.
+          for (let j = 0; j < 4; j++) {
+            const a = (j / 4) * Math.PI * 2 + Math.PI / 4;
+            born.push([p.x, p.y, Math.cos(a) * 40, Math.sin(a) * 28, p.c]);
+          }
+          return false;
+        }
+        if (p.life <= 0) return false;
+        let alpha = Math.min(1, p.life * 1.4);
+        if (p.crackle && p.life < 0.4) alpha *= Math.random() < 0.5 ? 0.15 : 1; // crackle
+        ctx.globalAlpha = alpha;
+        ctx.strokeStyle = p.c;
+        ctx.lineWidth = p.w * (0.6 + 0.4 * p.life);
         ctx.beginPath();
-        ctx.arc(p.x, p.y, 1.7, 0, Math.PI * 2);
-        ctx.fill();
-      }
+        ctx.moveTo(p.px, p.py);
+        ctx.lineTo(p.x, p.y);
+        ctx.stroke();
+        return true;
+      });
+      for (const [x, y, vx, vy, c] of born) spark(x, y, vx, vy, c, { decay: 1.3, w: 1.1, crackle: true });
       ctx.globalAlpha = 1;
+      ctx.globalCompositeOperation = "source-over";
       raf = requestAnimationFrame(tick);
     };
     resize();
