@@ -195,35 +195,60 @@ export function FestiveGarland() {
   );
 }
 
-// Off-white snow across the whole page (a cool, icy tint so it shows on the
-// white panels as well as the grey page).
-const FLAKES = ["#e6edf5", "#d9e4ef", "#eef2f7"];
+// Snowflakes falling behind the page content (-z-10: they show on the grey
+// background and pass behind panels, cards and text). Each is a six-armed
+// crystal drawn in a deeper shade of the site's sky, lavender or teal so it
+// reads on light backgrounds, with a white core like real snow.
+const FLAKE_INK = ["#7fb6e3", "#9f99ec", "#4fc9b8"]; // deeper sky, lavender, teal
+// Snow caps and the footer drift: white, outlined in the deeper sky blue.
+const SNOW_FILL = "#ffffff";
+const SNOW_EDGE = "#8cc0ea";
+const SNOW_BAND = "#dcedfb"; // the sky-tinted underside of a drift
+
+// One arm, pointing up from the centre (0,0) of a 24x24 box; rotated six times.
+const ARM = "M0 0 V-10 M0 -6.5 L-3 -9 M0 -6.5 L3 -9 M0 -3.5 L-2 -5 M0 -3.5 L2 -5";
+
+function Snowflake({ size, color }) {
+  return (
+    <svg width={size} height={size} viewBox="-12 -12 24 24" fill="none" stroke={color} strokeWidth="1.6" strokeLinecap="round">
+      {[0, 60, 120, 180, 240, 300].map((r) => (
+        <path key={r} d={ARM} transform={`rotate(${r})`} />
+      ))}
+      <circle r="1.8" fill="#ffffff" stroke={color} strokeWidth="1" />
+    </svg>
+  );
+}
 
 export function FestiveSky() {
   const season = useSeason();
+  // A shovel for a cursor in season, on devices with a mouse (see .pt-shovel
+  // in globals.css; links, buttons and text fields keep their usual cursors).
+  useEffect(() => {
+    if (!season || !window.matchMedia("(hover: hover) and (pointer: fine)").matches) return;
+    document.documentElement.classList.add("pt-shovel");
+    return () => document.documentElement.classList.remove("pt-shovel");
+  }, [season]);
   if (!season) return null;
-  const flakes = 34;
+  const flakes = 30;
   return (
-    <div aria-hidden="true" className="pt-festive-sky pointer-events-none fixed inset-0 z-30 overflow-hidden">
-      {Array.from({ length: flakes }, (_, i) => {
-        const size = 4 + Math.round(rnd(i, 5) * 6);
-        return (
-          <span
-            key={`s${i}`}
-            className="pt-snow absolute -top-4 rounded-full"
-            style={{
-              left: `${rnd(i, 6) * 100}%`,
-              width: size,
-              height: size,
-              backgroundColor: FLAKES[i % FLAKES.length],
-              border: "1px solid #c9d5e2",
-              animationDuration: `${9 + rnd(i, 7) * 9}s`,
-              animationDelay: `${-rnd(i, 8) * 18}s`,
-              "--pt-sway": `${(rnd(i, 9) * 60 - 30).toFixed(0)}px`,
-            }}
-          />
-        );
-      })}
+    <div aria-hidden="true" className="pt-festive-sky pointer-events-none fixed inset-0 -z-10 overflow-hidden">
+      {Array.from({ length: flakes }, (_, i) => (
+        <span
+          key={`s${i}`}
+          className="pt-snow absolute -top-6"
+          style={{
+            left: `${rnd(i, 6) * 100}%`,
+            opacity: 0.75 + rnd(i, 10) * 0.25,
+            animationDuration: `${10 + rnd(i, 7) * 10}s`,
+            animationDelay: `${-rnd(i, 8) * 20}s`,
+            "--pt-sway": `${(rnd(i, 9) * 60 - 30).toFixed(0)}px`,
+          }}
+        >
+          <span className="pt-flake-spin block" style={{ animationDuration: `${6 + rnd(i, 11) * 8}s`, animationDirection: i % 2 ? "reverse" : "normal" }}>
+            <Snowflake size={10 + Math.round(rnd(i, 5) * 10)} color={FLAKE_INK[i % FLAKE_INK.length]} />
+          </span>
+        </span>
+      ))}
     </div>
   );
 }
@@ -262,7 +287,7 @@ export function FestiveSnowPile() {
     const canvas = ref.current;
     if (!season || !canvas) return;
     const ctx = canvas.getContext("2d");
-    const H = 44; // canvas height in CSS px; the drift sits on its bottom edge
+    const H = 120; // canvas height in CSS px: the drift sits on its bottom edge, the rest is room for flying snow
     const MAX = 30; // tallest the drift gets
     const STEP = 4; // px per column
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -288,31 +313,74 @@ export function FestiveSnowPile() {
 
     const draw = () => {
       ctx.clearRect(0, 0, W, H);
+      // Draw a softened copy (two box-blur passes) so the surface reads as
+      // rounded, pillowy snow rather than a jagged line; the data stays sharp.
+      let sm = cols;
+      for (let pass = 0; pass < 2; pass++) {
+        sm = sm.map((v, i) => (2 * v + (sm[i - 1] ?? v) + (sm[i + 1] ?? v) + (sm[i - 2] ?? v) + (sm[i + 2] ?? v)) / 6);
+      }
       ctx.beginPath();
       ctx.moveTo(0, H);
-      for (let i = 0; i < cols.length; i++) {
+      for (let i = 0; i < sm.length; i++) {
         const x = i * STEP;
-        const y = H - cols[i];
+        const y = H - sm[i];
         if (i === 0) ctx.lineTo(x, y);
         else {
           const px = (i - 1) * STEP;
-          const py = H - cols[i - 1];
+          const py = H - sm[i - 1];
           ctx.quadraticCurveTo(px, py, (px + x) / 2, (py + y) / 2);
         }
       }
       ctx.lineTo(W, H);
       ctx.closePath();
-      ctx.fillStyle = "#eef2f7";
+      // A sky-tinted band along the bottom, white snow above it, a blue edge.
+      const g = ctx.createLinearGradient(0, H - MAX, 0, H);
+      g.addColorStop(0, SNOW_FILL);
+      g.addColorStop(0.7, SNOW_FILL);
+      g.addColorStop(1, SNOW_BAND);
+      ctx.fillStyle = g;
       ctx.fill();
-      ctx.strokeStyle = "#c9d5e2";
-      ctx.lineWidth = 1;
+      ctx.strokeStyle = SNOW_EDGE;
+      ctx.lineWidth = 1.5;
       ctx.stroke();
       for (const p of puffs) {
-        ctx.globalAlpha = Math.max(0, p.life);
-        ctx.fillStyle = p.c;
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-        ctx.fill();
+        ctx.globalAlpha = Math.max(0, Math.min(1, p.life));
+        if (p.kind === "glint") {
+          // A quick four-point sparkle where the snow was cleared.
+          const k = p.r * (0.6 + 0.4 * Math.sin((1 - p.life) * Math.PI));
+          ctx.strokeStyle = p.c;
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.moveTo(p.x - k, p.y);
+          ctx.lineTo(p.x + k, p.y);
+          ctx.moveTo(p.x, p.y - k);
+          ctx.lineTo(p.x, p.y + k);
+          ctx.stroke();
+        } else if (p.kind === "flake") {
+          // A tiny tumbling six-armed flake.
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.rot);
+          ctx.strokeStyle = p.c;
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          for (let a = 0; a < 3; a++) {
+            const ang = (a * Math.PI) / 3;
+            ctx.moveTo(-Math.cos(ang) * p.r, -Math.sin(ang) * p.r);
+            ctx.lineTo(Math.cos(ang) * p.r, Math.sin(ang) * p.r);
+          }
+          ctx.stroke();
+          ctx.restore();
+        } else {
+          // A soft clump of snow: white with a blue rim.
+          ctx.fillStyle = SNOW_FILL;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = SNOW_EDGE;
+          ctx.lineWidth = 0.9;
+          ctx.stroke();
+        }
       }
       ctx.globalAlpha = 1;
     };
@@ -323,8 +391,13 @@ export function FestiveSnowPile() {
       if (!still) {
         // Flakes landing: a few random columns get a little more snow each frame.
         for (let k = 0; k < 6; k++) {
-          const i = Math.floor(Math.random() * cols.length);
-          cols[i] = Math.min(MAX, cols[i] + 1.3 * (1 - cols[i] / (MAX + 4)));
+          // A landing flake adds a soft little mound, not a single spike.
+          const c = Math.floor(Math.random() * cols.length);
+          for (let o = -2; o <= 2; o++) {
+            const i = c + o;
+            if (i < 0 || i >= cols.length) continue;
+            cols[i] = Math.min(MAX, cols[i] + [0.25, 0.6, 1, 0.6, 0.25][o + 2] * 0.7 * (1 - cols[i] / (MAX + 4)));
+          }
         }
       }
       // Settle: snow slides a little towards lower neighbours, keeping it soft.
@@ -332,13 +405,31 @@ export function FestiveSnowPile() {
         const avg = (cols[i - 1] + cols[i + 1]) / 2;
         cols[i] += (avg - cols[i]) * 0.018;
       }
-      puffs = puffs.filter((p) => p.life > 0);
+      // Thrown snow: arcs under gravity with a little air drag, tumbles, and
+      // settles back into the drift wherever it comes down.
+      const drag = Math.pow(0.12, dt);
       for (const p of puffs) {
-        p.vy += 260 * dt;
+        if (p.kind === "glint") {
+          p.life -= dt * 2.6;
+          continue;
+        }
+        p.vy += (p.kind === "flake" ? 220 : 560) * dt;
+        p.vx *= drag;
+        if (p.kind === "flake") p.vy = Math.min(p.vy, 70); // flakes flutter down slowly
         p.x += p.vx * dt;
         p.y += p.vy * dt;
-        p.life -= dt * 1.4;
+        p.rot += p.vr * dt;
+        const i = Math.round(p.x / STEP);
+        if (p.vy > 0 && i >= 0 && i < cols.length && p.y >= H - cols[i]) {
+          cols[i] = Math.min(MAX, cols[i] + p.r * 0.45);
+          p.life = 0;
+        } else if (p.x < -10 || p.x > W + 10 || p.y > H + 10) {
+          p.life = 0;
+        } else {
+          p.life -= dt * 0.25;
+        }
       }
+      puffs = puffs.filter((p) => p.life > 0);
       draw();
       raf = requestAnimationFrame(tick);
     };
@@ -349,29 +440,56 @@ export function FestiveSnowPile() {
       const y = e.clientY - r.top;
       const prev = lastMouse;
       lastMouse = { x, y };
-      if (y < -10 || y > H + 16 || x < 0 || x > W) return;
-      const speed = prev ? Math.min(60, Math.hypot(x - prev.x, y - prev.y)) : 0;
+      // Only when the pointer is over the drift itself (or just below it).
+      if (y < H - MAX - 26 || y > H + 16 || x < 0 || x > W) return;
+      if (!prev) return;
+      const dx = x - prev.x;
+      const speed = Math.min(70, Math.hypot(dx, y - prev.y));
       if (speed < 1) return;
-      const radius = 26;
+      const dir = dx < 0 ? -1 : 1;
+      const radius = 22 + speed * 0.25;
       let removed = 0;
+      const surf = []; // where snow came off, to throw it from there
       for (let i = Math.max(0, Math.floor((x - radius) / STEP)); i <= Math.min(cols.length - 1, Math.ceil((x + radius) / STEP)); i++) {
         const d = Math.abs(i * STEP - x) / radius;
         if (d > 1) continue;
-        const take = Math.min(cols[i], (1 - d) * speed * 0.7);
+        const falloff = 0.5 + 0.5 * Math.cos(d * Math.PI); // soft-edged scoop
+        const take = Math.min(cols[i], falloff * speed * 0.55);
+        if (take <= 0) continue;
+        surf.push([i * STEP, H - cols[i]]);
         cols[i] -= take;
         removed += take;
       }
-      const dir = prev && x < prev.x ? -1 : 1;
-      for (let k = 0; k < Math.min(10, removed / 3); k++) {
+      if (removed <= 0) return;
+      // Plough: some of it is pushed into a little ridge just ahead of the sweep.
+      const ahead = Math.round((x + dir * (radius + 6)) / STEP);
+      const pushed = removed * 0.3;
+      for (let k = 0; k < 4; k++) {
+        const i = ahead + dir * k;
+        if (i >= 0 && i < cols.length) cols[i] = Math.min(MAX + 6, cols[i] + pushed * (0.4 - k * 0.08));
+      }
+      // The rest is flung up and forward, harder for faster sweeps.
+      const n = Math.min(16, Math.round(removed / 2.2));
+      for (let k = 0; k < n && puffs.length < 420; k++) {
+        const [sx, sy] = surf[Math.floor(Math.random() * surf.length)];
+        const flake = Math.random() < 0.18;
         puffs.push({
-          x: x + (Math.random() - 0.5) * 20,
-          y: H - 6 - Math.random() * 12,
-          vx: dir * (40 + Math.random() * 120),
-          vy: -(60 + Math.random() * 120),
-          r: 1.5 + Math.random() * 2,
-          life: 1,
-          c: Math.random() < 0.7 ? "#e6edf5" : "#d9e4ef",
+          kind: flake ? "flake" : "clump",
+          x: sx + (Math.random() - 0.5) * 6,
+          y: sy - 2,
+          vx: dir * (speed * (3 + Math.random() * 4) + 20) + (Math.random() - 0.5) * 60,
+          vy: -(90 + Math.random() * 150 + speed * 2.2),
+          r: flake ? 2.5 + Math.random() * 2 : 1.2 + Math.random() * 2.4,
+          rot: Math.random() * Math.PI,
+          vr: (Math.random() - 0.5) * 12,
+          life: 1.6,
+          c: FLAKE_INK[Math.floor(Math.random() * FLAKE_INK.length)],
         });
+      }
+      // A couple of sparkles where the snow came off.
+      for (let k = 0; k < 2 && puffs.length < 420; k++) {
+        const [sx, sy] = surf[Math.floor(Math.random() * surf.length)];
+        puffs.push({ kind: "glint", x: sx, y: sy + 4 + Math.random() * 8, r: 3 + Math.random() * 3, life: 1, c: Math.random() < 0.5 ? "#4fc9b8" : SNOW_EDGE });
       }
     };
 
@@ -386,5 +504,172 @@ export function FestiveSnowPile() {
     };
   }, [season]);
   if (!season) return null;
-  return <canvas ref={ref} aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-full block h-[44px] w-full" />;
+  return <canvas ref={ref} aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-full block h-[120px] w-full" />;
+}
+
+// Snow settled on the top edge of every card and panel in the page content.
+// One overlay layer (it doesn't touch the cards themselves) measures where the
+// cards are and draws a lumpy off-white cap on each, which slowly builds up.
+// Re-measured when the layout changes (resize, new content, tab switches).
+const CAP_H = 13; // px, a full cap's tallest mounds above the card's top edge
+const CAP_DROP = 8; // px the snow hangs down over the corners and in drips
+
+// A cap resting on the card's top edge. Its underside follows the card's
+// real outline (flat top, 16px rounded corners), so at each end the snow
+// slides a little way down the corner curve. The top is a row of soft
+// mounds of uneven width and height; the layer thins smoothly towards the
+// ends and finishes in a round, pillowy end. A few small drips hang over
+// the front. The card spans x = 2 .. w-2 (the cap overhangs by 2px).
+const CARD_R = 16;
+
+function capPath(w, seed) {
+  const base = CAP_H; // the card's top edge
+  const L = 2;
+  const Rx = w - 2;
+  // Underside height at x: the card outline.
+  const under = (x) => {
+    if (x < L + CARD_R) return base + CARD_R - Math.sqrt(Math.max(0, CARD_R ** 2 - (x - L - CARD_R) ** 2));
+    if (x > Rx - CARD_R) return base + CARD_R - Math.sqrt(Math.max(0, CARD_R ** 2 - (x - Rx + CARD_R) ** 2));
+    return base;
+  };
+  // The snow ends 45 degrees down each corner.
+  const off = CARD_R * (1 - Math.SQRT1_2);
+  const x0 = L + off;
+  const x1 = Rx - off;
+  // Mound boundaries 22-48px apart, with a valley depth at each.
+  const xs = [x0];
+  let k = 0;
+  while (xs[xs.length - 1] < x1 - 30) xs.push(xs[xs.length - 1] + 22 + rnd(k++, seed) * 26);
+  xs[xs.length - 1] = x1;
+  const valleys = xs.map((_, i) => 0.5 + rnd(i, seed + 3) * 0.15);
+  const peaks = xs.map((_, i) => 0.78 + rnd(i, seed + 1) * 0.22);
+  const thick = (x) => {
+    let i = 1;
+    while (i < xs.length - 1 && x > xs[i]) i++;
+    const a0 = xs[i - 1];
+    const a1 = xs[i];
+    const t = Math.min(1, Math.max(0, (x - a0) / (a1 - a0)));
+    const v = valleys[i - 1] + (valleys[i] - valleys[i - 1]) * t;
+    const m = v + (peaks[i] - v) * Math.pow(Math.sin(Math.PI * t), 0.9);
+    // Thin out a little over the last 36px at each end (smoothstep).
+    const e = Math.min(x - x0, x1 - x) / 36;
+    const taper = e >= 1 ? 1 : 0.55 + 0.45 * e * e * (3 - 2 * e);
+    return CAP_H * m * taper;
+  };
+  // Top surface between the two pillowy ends.
+  const END = 11;
+  const xa = x0 + END;
+  const xb = x1 - END;
+  const pts = [];
+  for (let x = xa; x <= xb + 0.01; x += 2) pts.push([x, under(x) - thick(x)]);
+  if (pts[pts.length - 1][0] < xb) pts.push([xb, under(xb) - thick(xb)]);
+  const f1 = (n) => n.toFixed(1);
+  const [sx, sy] = pts[0];
+  const [ex, ey] = pts[pts.length - 1];
+  const tL = under(xa) - sy;
+  const tR = under(xb) - ey;
+  // Left end: rises from the corner with a rounded, slightly overhanging lip.
+  let top = `M${f1(x0)} ${f1(under(x0))} C${f1(x0 - 3)} ${f1(under(x0) - tL * 0.55)} ${f1(x0 + 2)} ${f1(sy)} ${f1(sx)} ${f1(sy)}`;
+  for (let i = 1; i < pts.length; i++) {
+    const [px, py] = pts[i - 1];
+    const [x, y] = pts[i];
+    top += ` Q${f1(px)} ${f1(py)} ${f1((px + x) / 2)} ${f1((py + y) / 2)}`;
+  }
+  top += ` L${f1(ex)} ${f1(ey)}`;
+  // Right end, mirrored.
+  top += ` C${f1(x1 - 2)} ${f1(ey)} ${f1(x1 + 3)} ${f1(under(x1) - tR * 0.55)} ${f1(x1)} ${f1(under(x1))}`;
+  let d = top;
+  // Underside, right to left, along the card outline, with 1-3 drips.
+  const drips = [];
+  const count = 1 + Math.floor(rnd(seed, 7) * 3);
+  for (let j = 0; j < count; j++) drips.push(L + CARD_R + 14 + rnd(j, seed + 9) * Math.max(0, w - 2 * (CARD_R + 18)));
+  drips.sort((p, q) => q - p);
+  let di = 0;
+  let dripEdge = "";
+  for (let x = x1; x >= x0 - 0.01; x -= 2) {
+    const dx = drips[di];
+    if (dx !== undefined && x <= dx + 3) {
+      const r = 2.4 + rnd(Math.round(dx), seed) * 1.8;
+      const len = 3 + rnd(Math.round(dx) + 1, seed) * (CAP_DROP - 3);
+      const drip = `C${f1(dx + r)} ${f1(base + len)} ${f1(dx - r)} ${f1(base + len)} ${f1(dx - r)} ${f1(base)}`;
+      d += ` L${f1(dx + r)} ${f1(base)} ${drip}`;
+      dripEdge += ` M${f1(dx + r)} ${f1(base)} ${drip}`;
+      x = dx - r;
+      di++;
+      continue;
+    }
+    d += ` L${f1(x)} ${f1(under(x))}`;
+  }
+  // fill: the whole cap; edge: just the top surface, so no outline is drawn
+  // across the card underneath.
+  return { fill: d + " Z", edge: top + dripEdge };
+}
+
+function CapShape({ w, seed }) {
+  const { fill, edge } = capPath(w, seed);
+  return (
+    <>
+      <path d={fill} fill={SNOW_FILL} />
+      <path d={edge} fill="none" stroke={SNOW_EDGE} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+    </>
+  );
+}
+
+export function FestiveCardSnow() {
+  const season = useSeason();
+  const [caps, setCaps] = useState([]);
+  useEffect(() => {
+    if (!season) return;
+    const main = document.querySelector("main");
+    if (!main) return;
+    let raf = 0;
+    const measure = () => {
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(() => {
+        const all = [...main.querySelectorAll(".rounded-2xl")];
+        // Only the outermost cards: skip a card sitting inside another one.
+        const outer = all.filter((el) => !all.some((o) => o !== el && o.contains(el)));
+        const sx = window.scrollX;
+        const sy = window.scrollY;
+        const next = [];
+        for (const el of outer) {
+          const r = el.getBoundingClientRect();
+          if (r.width < 120 || r.height < 40 || getComputedStyle(el).visibility === "hidden") continue;
+          next.push({ x: Math.round(r.left + sx - 2), y: Math.round(r.top + sy), w: Math.round(r.width + 4), seed: next.length + 30 });
+        }
+        setCaps((prev) => (JSON.stringify(prev) === JSON.stringify(next) ? prev : next));
+      });
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(document.body);
+    const mo = new MutationObserver(measure);
+    mo.observe(main, { childList: true, subtree: true, attributes: true, attributeFilter: ["class"] });
+    window.addEventListener("resize", measure);
+    window.addEventListener("load", measure);
+    return () => {
+      cancelAnimationFrame(raf);
+      ro.disconnect();
+      mo.disconnect();
+      window.removeEventListener("resize", measure);
+      window.removeEventListener("load", measure);
+    };
+  }, [season]);
+  if (!season || !caps.length) return null;
+  return (
+    <div aria-hidden="true" className="pointer-events-none absolute left-0 top-0 z-20">
+      {caps.map((c) => (
+        <svg
+          key={`${c.x}-${c.y}-${c.w}`}
+          className="pt-cap absolute overflow-visible"
+          style={{ left: c.x, top: c.y - CAP_H, transformOrigin: `50% ${CAP_H}px`, animationDelay: `${(rnd(c.seed, 3) * -12).toFixed(1)}s` }}
+          width={c.w}
+          height={CAP_H + CAP_DROP + 2}
+          viewBox={`0 0 ${c.w} ${CAP_H + CAP_DROP + 2}`}
+        >
+          <CapShape w={c.w} seed={c.seed} />
+        </svg>
+      ))}
+    </div>
+  );
 }
