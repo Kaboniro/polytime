@@ -1,16 +1,14 @@
 "use client";
 
-// Seasonal decorations: a greeting strip above the header, a garland of flat
-// baubles hanging under it, gentle snowfall and, around New Year, a one-time
-// confetti burst. They switch themselves on and off by date, so nothing needs
+// Seasonal decorations: a greeting strip above the header (with fireworks at
+// New Year), a string of glowing Christmas lights under it, gentle off-white
+// snowfall and a snow drift on the footer. They switch themselves on and off by date, so nothing needs
 // removing afterwards:
 //   Christmas: 1 to 31 December    New Year: 1 to 7 January
 // Preview any time with ?festive=christmas or ?festive=newyear (?festive=off
 // hides them). Everything decides after mount, so the server render is
 // unchanged, and all motion stops for visitors who prefer reduced motion.
 import { useEffect, useRef, useState } from "react";
-
-const PASTELS = ["#c9c6f7", "#9eeedb", "#dcf59e", "#f9c3dc", "#f5ef93", "#c4e4fa", "#f9cdb0"];
 
 function seasonNow() {
   const forced = new URLSearchParams(window.location.search).get("festive");
@@ -40,15 +38,19 @@ export function FestiveStrip() {
   useEffect(() => setHidden(sessionStorage.getItem("pt-festive-strip") === "off"), []);
   if (!season || hidden) return null;
   const year = new Date().getFullYear() + (season === "christmas" ? 1 : 0);
-  const text =
-    season === "christmas"
-      ? "Season's greetings from PolyTime. May your renders be quick and your deadlines kind."
-      : `Happy New Year ${year}! Here's to a year of great entries.`;
+  const ny = season === "newyear";
   return (
-    <div className="relative bg-ink text-white">
-      <p className="mx-auto flex max-w-[1360px] items-center justify-center gap-2 px-10 py-2 text-center text-[13px]">
+    <div className={`relative overflow-hidden bg-ink text-white ${ny ? "h-14" : ""}`}>
+      {ny && <Fireworks />}
+      <p className={`relative mx-auto flex max-w-[1360px] items-center justify-center gap-2 px-10 text-center text-[13px] ${ny ? "h-full" : "py-2"}`}>
         <span aria-hidden="true" className="pt-twinkle text-lemon">✦</span>
-        <span>{text}</span>
+        {ny ? (
+          <span>
+            Happy New Year <span className="pt-shimmer font-semibold">{year}</span>! Here&apos;s to a year of great entries.
+          </span>
+        ) : (
+          <span>Season&apos;s greetings from PolyTime. May your renders be quick and your deadlines kind.</span>
+        )}
         <span aria-hidden="true" className="pt-twinkle text-mint" style={{ animationDelay: "0.8s" }}>✦</span>
       </p>
       <button
@@ -66,33 +68,126 @@ export function FestiveStrip() {
   );
 }
 
-// A string of flat baubles hanging just below the header's bottom edge.
+// New Year fireworks bursting behind the greeting strip's text: rockets rise
+// from the bottom edge and pop into sparks that fall and fade.
+function Fireworks() {
+  const ref = useRef(null);
+  useEffect(() => {
+    const canvas = ref.current;
+    if (!canvas || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const ctx = canvas.getContext("2d");
+    const COLORS = ["#f4c430", "#ff5a5f", "#5ad1ff", "#9eeedb", "#c9c6f7", "#ffffff", "#f9cdb0"];
+    let W = 0;
+    let H = 0;
+    let rockets = [];
+    let sparks = [];
+    let raf = 0;
+    let last = performance.now();
+    let nextLaunch = 0;
+    const resize = () => {
+      const dpr = window.devicePixelRatio || 1;
+      W = canvas.clientWidth;
+      H = canvas.clientHeight;
+      canvas.width = Math.round(W * dpr);
+      canvas.height = Math.round(H * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    };
+    const launch = () => {
+      rockets.push({
+        x: W * (0.05 + Math.random() * 0.9),
+        y: H + 2,
+        vy: -(70 + Math.random() * 40),
+        top: H * (0.2 + Math.random() * 0.35),
+        c: COLORS[Math.floor(Math.random() * COLORS.length)],
+      });
+    };
+    const burst = (r) => {
+      const n = 34 + Math.floor(Math.random() * 18);
+      for (let i = 0; i < n; i++) {
+        const a = (i / n) * Math.PI * 2 + Math.random() * 0.2;
+        const sp = 36 + Math.random() * 46;
+        sparks.push({ x: r.x, y: r.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp * 0.7, life: 1, c: Math.random() < 0.8 ? r.c : "#ffffff" });
+      }
+    };
+    const tick = (now) => {
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+      if (now > nextLaunch) {
+        launch();
+        nextLaunch = now + 220 + Math.random() * 480;
+      }
+      ctx.clearRect(0, 0, W, H);
+      rockets = rockets.filter((r) => {
+        r.y += r.vy * dt;
+        ctx.fillStyle = r.c;
+        ctx.fillRect(r.x - 0.75, r.y, 1.5, 4);
+        if (r.y <= r.top) {
+          burst(r);
+          return false;
+        }
+        return true;
+      });
+      sparks = sparks.filter((p) => p.life > 0);
+      for (const p of sparks) {
+        p.vy += 30 * dt;
+        p.vx *= 0.985;
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.life -= dt * 0.75;
+        ctx.globalAlpha = Math.max(0, p.life);
+        ctx.fillStyle = p.c;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 1.7, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+      raf = requestAnimationFrame(tick);
+    };
+    resize();
+    raf = requestAnimationFrame(tick);
+    window.addEventListener("resize", resize);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener("resize", resize);
+    };
+  }, []);
+  return <canvas ref={ref} aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full" />;
+}
+
+// A string of Christmas lights hanging just below the header: a dark green
+// wire with bulbs in the traditional red, green, gold and blue, each with a
+// soft glow (a radial halo, not a shadow) that twinkles out of step.
+const BULBS = ["#e63946", "#2a9d4b", "#f4c430", "#2f7fd6"];
+
 export function FestiveGarland() {
   const season = useSeason();
   if (!season) return null;
-  const count = 26;
+  const count = 28;
   return (
-    <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-full h-7 overflow-hidden">
+    <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-full h-9 overflow-hidden">
       <svg className="absolute inset-x-0 top-0 h-3 w-full" preserveAspectRatio="none" viewBox="0 0 100 10">
-        <path d="M0 0 Q 2 6 4 0 T 8 0 T 12 0 T 16 0 T 20 0 T 24 0 T 28 0 T 32 0 T 36 0 T 40 0 T 44 0 T 48 0 T 52 0 T 56 0 T 60 0 T 64 0 T 68 0 T 72 0 T 76 0 T 80 0 T 84 0 T 88 0 T 92 0 T 96 0 T 100 0" fill="none" stroke="#14b8a6" strokeWidth="0.6" vectorEffect="non-scaling-stroke" />
+        <path d="M0 0 Q 2 6 4 0 T 8 0 T 12 0 T 16 0 T 20 0 T 24 0 T 28 0 T 32 0 T 36 0 T 40 0 T 44 0 T 48 0 T 52 0 T 56 0 T 60 0 T 64 0 T 68 0 T 72 0 T 76 0 T 80 0 T 84 0 T 88 0 T 92 0 T 96 0 T 100 0" fill="none" stroke="#1f5135" strokeWidth="1.4" vectorEffect="non-scaling-stroke" />
       </svg>
       {Array.from({ length: count }, (_, i) => {
-        const left = ((i + 0.5) / count) * 100;
-        const size = 9 + Math.round(rnd(i, 1) * 5);
-        const isStar = season === "newyear" && i % 3 === 1;
+        const c = BULBS[i % BULBS.length];
+        const delay = `${(rnd(i, 4) * 2.4).toFixed(2)}s`;
         return (
           <span
             key={i}
-            className={`pt-swing absolute top-0 flex flex-col items-center ${i % 2 ? "max-sm:hidden" : ""}`}
-            style={{ left: `${left}%`, animationDelay: `${(rnd(i, 2) * -3).toFixed(2)}s`, animationDuration: `${2.6 + rnd(i, 3) * 1.6}s` }}
+            className={`pt-swing absolute top-[3px] flex flex-col items-center ${i % 2 ? "max-sm:hidden" : ""}`}
+            style={{ left: `${((i + 0.5) / count) * 100}%`, animationDelay: `${(rnd(i, 2) * -3).toFixed(2)}s`, animationDuration: `${2.8 + rnd(i, 3) * 1.6}s` }}
           >
-            <span className="h-2 w-px bg-neutral-700" />
-            <span className="h-[3px] w-[5px] rounded-sm bg-neutral-600" />
-            {isStar ? (
-              <span className="pt-twinkle text-[13px] leading-none" style={{ color: "#e8c547", animationDelay: `${rnd(i, 4) * 2}s` }}>★</span>
-            ) : (
-              <span className="rounded-full" style={{ width: size, height: size, backgroundColor: PASTELS[i % PASTELS.length] }} />
-            )}
+            <span className="h-[4px] w-[6px] rounded-[1px] bg-[#1f5135]" />
+            <span className="relative flex items-center justify-center">
+              <span
+                className="pt-glow absolute h-7 w-7 rounded-full"
+                style={{ background: `radial-gradient(circle, ${c}aa 0%, ${c}44 35%, transparent 70%)`, animationDelay: delay }}
+              />
+              <span
+                className="pt-bulb relative h-[13px] w-[9px]"
+                style={{ backgroundColor: c, borderRadius: "50% 50% 50% 50% / 40% 40% 60% 60%", animationDelay: delay }}
+              />
+            </span>
           </span>
         );
       })}
@@ -100,17 +195,12 @@ export function FestiveGarland() {
   );
 }
 
-// Snow across the whole page, plus a confetti burst once per visit at New Year.
+// Off-white snow across the whole page (a cool, icy tint so it shows on the
+// white panels as well as the grey page).
+const FLAKES = ["#e6edf5", "#d9e4ef", "#eef2f7"];
+
 export function FestiveSky() {
   const season = useSeason();
-  const [confetti, setConfetti] = useState(false);
-  useEffect(() => {
-    if (season !== "newyear" || sessionStorage.getItem("pt-confetti")) return;
-    sessionStorage.setItem("pt-confetti", "1");
-    setConfetti(true);
-    const t = setTimeout(() => setConfetti(false), 6000);
-    return () => clearTimeout(t);
-  }, [season]);
   if (!season) return null;
   const flakes = 34;
   return (
@@ -125,8 +215,8 @@ export function FestiveSky() {
               left: `${rnd(i, 6) * 100}%`,
               width: size,
               height: size,
-              backgroundColor: i % 3 === 0 ? "#ffffff" : i % 3 === 1 ? "#c4e4fa" : "#c9c6f7",
-              opacity: 0.85,
+              backgroundColor: FLAKES[i % FLAKES.length],
+              border: "1px solid #c9d5e2",
               animationDuration: `${9 + rnd(i, 7) * 9}s`,
               animationDelay: `${-rnd(i, 8) * 18}s`,
               "--pt-sway": `${(rnd(i, 9) * 60 - 30).toFixed(0)}px`,
@@ -134,24 +224,6 @@ export function FestiveSky() {
           />
         );
       })}
-      {confetti &&
-        Array.from({ length: 70 }, (_, i) => (
-          <span
-            key={`c${i}`}
-            className="pt-confetti absolute -top-3"
-            style={{
-              left: `${rnd(i, 10) * 100}%`,
-              width: 6 + Math.round(rnd(i, 11) * 5),
-              height: 9 + Math.round(rnd(i, 12) * 6),
-              backgroundColor: [...PASTELS, "#14b8a6", "#1b2430"][i % 9],
-              borderRadius: i % 4 === 0 ? "9999px" : "2px",
-              animationDuration: `${2.4 + rnd(i, 13) * 2.2}s`,
-              animationDelay: `${rnd(i, 14) * 0.9}s`,
-              "--pt-sway": `${(rnd(i, 15) * 160 - 80).toFixed(0)}px`,
-              "--pt-spin": `${(rnd(i, 16) * 900 + 360).toFixed(0)}deg`,
-            }}
-          />
-        ))}
     </div>
   );
 }
@@ -230,9 +302,9 @@ export function FestiveSnowPile() {
       }
       ctx.lineTo(W, H);
       ctx.closePath();
-      ctx.fillStyle = "#ffffff";
+      ctx.fillStyle = "#eef2f7";
       ctx.fill();
-      ctx.strokeStyle = "#d7dde4";
+      ctx.strokeStyle = "#c9d5e2";
       ctx.lineWidth = 1;
       ctx.stroke();
       for (const p of puffs) {
@@ -298,7 +370,7 @@ export function FestiveSnowPile() {
           vy: -(60 + Math.random() * 120),
           r: 1.5 + Math.random() * 2,
           life: 1,
-          c: Math.random() < 0.7 ? "#ffffff" : "#c4e4fa",
+          c: Math.random() < 0.7 ? "#e6edf5" : "#d9e4ef",
         });
       }
     };
