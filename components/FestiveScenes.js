@@ -485,27 +485,32 @@ function Workshop() {
   );
 }
 
-/* ---------- Africa Day: woven cloth borders and drums ---------- */
+/* ---------- Africa Day: an Afrofuturist city; panels of light down the sides ---------- */
 
-// One repeat of the cloth, 40x80.
-function Cloth({ id }) {
+// One repeat of the panel, 40x120: woven-cloth geometry drawn as lit circuitry.
+function LightPanel({ id }) {
   return (
     <svg width="100%" height="100%" className="block">
-      <pattern id={id} width="40" height="80" patternUnits="userSpaceOnUse">
-        <rect width="40" height="80" fill="#7a3413" />
-        <path d="M0 0 L20 16 L40 0Z M0 80 L20 64 L40 80Z" fill={GOLD} /><path d="M6 0 L20 10 L34 0Z M6 80 L20 70 L34 80Z" fill={INK} />
-        <path d="M20 20 L36 40 L20 60 L4 40Z" fill={K_GREEN} /><path d="M20 29 L29 40 L20 51 L11 40Z" fill={GOLD} /><path d="M20 35 L24 40 L20 45 L16 40Z" fill={K_RED} />
-        <path d="M0 24 L9 40 L0 56Z M40 24 L31 40 L40 56Z" fill="#e5733a" transform="translate(0 0)" opacity=".9" />
+      <pattern id={id} width="40" height="120" patternUnits="userSpaceOnUse">
+        <rect width="40" height="120" fill="#21164a" />
+        <g fill="none" strokeWidth="2">
+          <path d="M20 8 L34 30 L20 52 L6 30Z" stroke="#ffc94d" />
+          <path d="M20 18 L28 30 L20 42 L12 30Z" stroke="#35d6c3" />
+          <path d="M0 60 L10 70 L20 60 L30 70 L40 60 M0 68 L10 78 L20 68 L30 78 L40 68" stroke="#ff5f9e" />
+          <path d="M8 112 V98 H16 V90 H24 V98 H32 V112" stroke="#5b7cff" />
+          <path d="M20 52 V60 M20 104 V120 M20 0 V8" stroke="#ffc94d" />
+        </g>
+        <circle cx="20" cy="30" r="3.5" fill="#ffc94d" /><circle cx="20" cy="103" r="2.5" fill="#35d6c3" />
       </pattern>
       <rect width="100%" height="100%" fill={`url(#${id})`} />
     </svg>
   );
 }
 
-const ClothSides = () => (
+const LightSides = () => (
   <div aria-hidden="true" className="pointer-events-none fixed inset-0 -z-10 max-sm:hidden">
-    <div className="absolute inset-y-0 left-0 w-5 xl:w-10"><Cloth id="pt-cloth-l" /></div>
-    <div className="absolute inset-y-0 right-0 w-5 xl:w-10"><Cloth id="pt-cloth-r" /></div>
+    <div className="absolute inset-y-0 left-0 w-5 xl:w-10"><LightPanel id="pt-panel-l" /></div>
+    <div className="absolute inset-y-0 right-0 w-5 xl:w-10"><LightPanel id="pt-panel-r" /></div>
   </div>
 );
 
@@ -566,7 +571,7 @@ const SCENES = {
   womensday: { top: () => <Bar className="min-h-12" style={{ backgroundColor: "#4f2a86" }} hi="Happy International Women's Day!" text="To the women shaping 3D, and everything else." />, hang: Blooms },
   mothersday: { under: GreetingCard },
   fathersday: { top: Workshop },
-  africaday: { top: () => <Bar className="min-h-11" style={{ backgroundColor: "#7a3413" }} hi="Happy Africa Day!" text="One continent, endless stories to model." />, back: ClothSides },
+  africaday: { top: () => <Bar className="min-h-11" style={{ backgroundColor: "#21164a" }} hi="Happy Africa Day!" text="Building the future, one render at a time." />, back: LightSides },
   artday: { under: BrushStroke },
   diwali: { top: LampRow },
 };

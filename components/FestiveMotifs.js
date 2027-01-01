@@ -257,14 +257,6 @@ const M = {
     </>
   ),
   africa: ({ c = "#2f9b57" }) => <path d="M7.2 2.2 L12.2 1.4 L13 3 L17.6 3.4 L19 7.6 L20.4 9.8 L23 9.6 C22.6 12 19.8 13.6 19.2 15.6 L19.4 18 L17.2 19.6 L16.6 21.4 C15.6 23 13.6 23.2 12.8 22.6 C12 20 11.2 18.6 11.4 16.6 C11.6 15 10.4 13.8 10.4 12 L8.2 11.2 L4.6 11.6 L2 8.8 L2.4 6 L4.8 3.6Z M21.8 15.2 L22.4 17 L21.2 20 L20.2 19.4 L20.4 17Z" fill={c} stroke={c} strokeWidth=".6" strokeLinejoin="round" />,
-  drum: () => (
-    <>
-      <path d="M4 4 L8 15 L6.5 24 H17.5 L16 15 L20 4Z" fill="#b5602a" />
-      <path d="M4.5 6 L8 14 L9.3 6 L12 14.5 L14.7 6 L16 14 L19.5 6" fill="none" stroke="#ffe0a3" strokeWidth="1" strokeLinejoin="round" />
-      <path d="M7.7 15 H16.3" stroke={K_RED} strokeWidth="2" />
-      <ellipse cx="12" cy="4" rx="8.2" ry="2.8" fill="#ffe9c2" stroke="#7a3f18" strokeWidth=".9" />
-    </>
-  ),
   tie: ({ c = "#4a7fd0" }) => (
     <>
       <path d="M8.5 1 H15.5 L14 6 H10Z" fill={c} />
