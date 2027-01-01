@@ -16,6 +16,7 @@ const ADMIN_NAV = [
   { href: "/admin/links", label: "Links" },
   { href: "/admin/submissions", label: "Submissions" },
   { href: "/admin/activity", label: "Activity" },
+  { href: "/admin/designs", label: "Designs" },
 ];
 
 // Same font as the public site (app/(site)/layout.js) — one typeface site-

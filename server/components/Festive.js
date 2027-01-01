@@ -1,29 +1,39 @@
 "use client";
 
-// Seasonal decorations: a greeting strip above the header (with fireworks at
-// New Year), a string of glowing Christmas lights under it, gentle off-white
-// snowfall and a snow drift on the footer. They switch themselves on and off by date, so nothing needs
-// removing afterwards:
-//   Christmas: 1 to 31 December    New Year: 1 to 7 January
-// Preview any time with ?festive=christmas or ?festive=newyear (?festive=off
+// Christmas and New Year decorations: a greeting strip above the header (with
+// fireworks at New Year), a string of glowing lights under it, snowfall, snow
+// on the cards and a drift on the footer. The other occasions each have their
+// own layout in FestiveScenes.js. Everything switches itself on and off by
+// date (lib/festive-calendar.js), so nothing needs removing afterwards.
+// Preview any occasion with ?festive=<id>, e.g. ?festive=newyear (?festive=off
 // hides them). Everything decides after mount, so the server render is
 // unchanged, and all motion stops for visitors who prefer reduced motion.
 import { useEffect, useRef, useState } from "react";
+import { OCCASIONS, occasionOn } from "@/lib/festive-calendar";
 
 function seasonNow() {
   const forced = new URLSearchParams(window.location.search).get("festive");
   if (forced === "off") return null;
-  if (forced === "christmas" || forced === "newyear") return forced;
-  const d = new Date();
-  if (d.getMonth() === 11) return "christmas";
-  if (d.getMonth() === 0 && d.getDate() <= 7) return "newyear";
-  return null;
+  return OCCASIONS.includes(forced) ? forced : occasionOn(new Date());
 }
 
-function useSeason() {
+// True when a design is being previewed with ?festive=<id> (the admin's Designs
+// page does this): greetings then always show, and closing one isn't saved.
+export function isPreview() {
+  return OCCASIONS.includes(new URLSearchParams(window.location.search).get("festive"));
+}
+
+// Today's occasion, whichever it is.
+export function useSeason() {
   const [season, setSeason] = useState(null);
   useEffect(() => setSeason(seasonNow()), []);
   return season;
+}
+
+// Only Christmas and New Year, for everything in this file.
+function useWinter() {
+  const season = useSeason();
+  return season === "christmas" || season === "newyear" ? season : null;
 }
 
 // Small deterministic "random" so the layout is the same on every visit.
@@ -33,9 +43,9 @@ const rnd = (i, salt) => {
 };
 
 export function FestiveStrip() {
-  const season = useSeason();
+  const season = useWinter();
   const [hidden, setHidden] = useState(true);
-  useEffect(() => setHidden(sessionStorage.getItem("pt-festive-strip") === "off"), []);
+  useEffect(() => setHidden(!isPreview() && sessionStorage.getItem("pt-festive-strip") === "off"), []);
   if (!season || hidden) return null;
   const year = new Date().getFullYear() + (season === "christmas" ? 1 : 0);
   const ny = season === "newyear";
@@ -57,7 +67,7 @@ export function FestiveStrip() {
         type="button"
         aria-label="Hide greeting"
         onClick={() => {
-          sessionStorage.setItem("pt-festive-strip", "off");
+          if (!isPreview()) sessionStorage.setItem("pt-festive-strip", "off");
           setHidden(true);
         }}
         className="absolute right-3 top-1/2 -translate-y-1/2 rounded-md px-2 text-white/70 hover:text-white"
@@ -246,7 +256,7 @@ function Fireworks() {
 const BULBS = ["#e63946", "#2a9d4b", "#f4c430", "#2f7fd6"];
 
 export function FestiveGarland() {
-  const season = useSeason();
+  const season = useWinter();
   if (!season) return null;
   const count = 28;
   return (
@@ -306,7 +316,7 @@ function Snowflake({ size, color }) {
 }
 
 export function FestiveSky() {
-  const season = useSeason();
+  const season = useWinter();
   // A shovel for a cursor in season, on devices with a mouse (see .pt-shovel
   // in globals.css; links, buttons and text fields keep their usual cursors).
   useEffect(() => {
@@ -342,7 +352,7 @@ export function FestiveSky() {
 // A small flat Santa hat perched on the header logo in season (the logo
 // itself is untouched; the hat sits on top of it). Christmas and New Year.
 export function FestiveHat() {
-  const season = useSeason();
+  const season = useWinter();
   if (!season) return null;
   return (
     <svg
@@ -367,7 +377,7 @@ export function FestiveHat() {
 // across the drift clears it, with a little puff of flakes; on phones and
 // tablets it just sits there. Drawn on one canvas; it never blocks clicks.
 export function FestiveSnowPile() {
-  const season = useSeason();
+  const season = useWinter();
   const ref = useRef(null);
   useEffect(() => {
     const canvas = ref.current;
@@ -701,8 +711,8 @@ function CapShape({ w, seed }) {
   );
 }
 
-export function FestiveCardSnow() {
-  const season = useSeason();
+// Where the page's outermost cards are, kept up to date. Empty out of season.
+export function useCards(season) {
   const [caps, setCaps] = useState([]);
   useEffect(() => {
     if (!season) return;
@@ -741,6 +751,12 @@ export function FestiveCardSnow() {
       window.removeEventListener("load", measure);
     };
   }, [season]);
+  return caps;
+}
+
+export function FestiveCardSnow() {
+  const season = useWinter();
+  const caps = useCards(season);
   if (!season || !caps.length) return null;
   return (
     <div aria-hidden="true" className="pointer-events-none absolute left-0 top-0 z-20">

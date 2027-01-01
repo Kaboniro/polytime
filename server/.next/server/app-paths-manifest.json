@@ -3,6 +3,7 @@
   "/(admin)/admin/[table]/new/page": "app/(admin)/admin/[table]/new/page.js",
   "/(admin)/admin/[table]/page": "app/(admin)/admin/[table]/page.js",
   "/(admin)/admin/activity/page": "app/(admin)/admin/activity/page.js",
+  "/(admin)/admin/designs/page": "app/(admin)/admin/designs/page.js",
   "/(admin)/admin/login/page": "app/(admin)/admin/login/page.js",
   "/(admin)/admin/page": "app/(admin)/admin/page.js",
   "/(admin)/admin/queries/page": "app/(admin)/admin/queries/page.js",

@@ -3,6 +3,7 @@
   "/(admin)/admin/[table]/new/page": "/admin/[table]/new",
   "/(admin)/admin/[table]/page": "/admin/[table]",
   "/(admin)/admin/activity/page": "/admin/activity",
+  "/(admin)/admin/designs/page": "/admin/designs",
   "/(admin)/admin/login/page": "/admin/login",
   "/(admin)/admin/page": "/admin",
   "/(admin)/admin/queries/page": "/admin/queries",

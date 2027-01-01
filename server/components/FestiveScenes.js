@@ -1,0 +1,579 @@
+"use client";
+
+// One composition per occasion. Each has its own layout on purpose: the string
+// of lights, hat, snow and card caps belong to Christmas (components/Festive.js)
+// and nothing here repeats them. Illustrations come from FestiveMotifs.js and
+// dates from lib/festive-calendar.js.
+//
+// A scene fills any of these slots (placed in app/(site)/layout.js):
+//   top    above the header          under  in the page, just below the header
+//   hang   attached to the header    back   fixed behind the content
+//   foot   on top of the footer: every scene has one, in FestiveFooters.js
+import dynamic from "next/dynamic";
+import { useEffect, useState } from "react";
+import { isPreview, useCards, useSeason } from "./Festive";
+import { Motif } from "./FestiveMotifs";
+
+// Only fetched while an occasion is on.
+const FestiveFooter = dynamic(() => import("./FestiveFooters"), { ssr: false });
+
+const INK = "#1b2430";
+const K_RED = "#c8202f";
+const K_GREEN = "#1f7a3d";
+const GOLD = "#f4c430";
+
+const c = (name, color) => [name, { c: color }];
+const rnd = (i, salt) => {
+  const x = Math.sin(i * 12.9898 + salt * 78.233) * 43758.5453;
+  return x - Math.floor(x);
+};
+const range = (n) => Array.from({ length: n }, (_, i) => i);
+
+/* ---------- Shared pieces ---------- */
+
+function Close({ onClick, dark }) {
+  return (
+    <button
+      type="button"
+      aria-label="Hide greeting"
+      onClick={onClick}
+      className={`absolute right-3 top-1/2 z-10 -translate-y-1/2 rounded-md px-2 ${dark ? "text-ink/60 hover:text-ink" : "text-white/70 hover:text-white"}`}
+    >
+      ×
+    </button>
+  );
+}
+
+// Closing a greeting is remembered per occasion for the visit.
+function useGreeting() {
+  const key = `pt-festive-strip-${useSeason()}`;
+  const [open, setOpen] = useState(false);
+  useEffect(() => setOpen(isPreview() || sessionStorage.getItem(key) !== "off"), [key]);
+  const close = () => {
+    if (!isPreview()) sessionStorage.setItem(key, "off");
+    setOpen(false);
+  };
+  return [open, close];
+}
+
+// A full-width greeting bar. `art` is drawn behind the text; `edge` may hang
+// out of the bottom, over the header.
+function Bar({ hi, text, art, edge, big, left, onClose, className = "", style }) {
+  const [open, close] = useGreeting();
+  if (!open) return null;
+  return (
+    <div className={`relative z-50 flex items-center text-white ${className}`} style={style}>
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">{art}</div>
+      <p className={`relative mx-auto flex w-full max-w-[1360px] flex-col px-10 py-2 text-[13px] ${left ? "sm:px-8" : "items-center text-center"}`}>
+        <span>
+          <span className={`font-semibold text-lemon ${big ? "block text-[20px] leading-tight sm:text-[24px]" : ""}`}>{hi}</span> {text}
+        </span>
+      </p>
+      {edge}
+      <Close onClick={() => { close(); onClose?.(); }} />
+    </div>
+  );
+}
+
+// A wide drawing that keeps its height and crops at the sides (phones see the
+// middle). Coordinates run 0..1920 across.
+function Wide({ h, children, align = "xMidYMax" }) {
+  return (
+    <svg className="absolute inset-0 h-full w-full" viewBox={`0 0 1920 ${h}`} preserveAspectRatio={`${align} slice`}>
+      {children}
+    </svg>
+  );
+}
+
+// A motif standing at (x, ground) in a Wide drawing, `s` tall.
+const Stand = ({ m, x, y, s }) => <Motif m={m} size={s} x={x - s / 2} y={y - s} />;
+
+/* ---------- Valentine's: a love letter in the corner ---------- */
+
+function LoveLetter() {
+  const [open, close] = useGreeting();
+  if (!open) return null;
+  return (
+    <div className="fixed bottom-4 right-4 z-30 w-[230px] origin-bottom-right max-sm:scale-[0.8]">
+      <div aria-hidden="true" className="pt-festive-sky pointer-events-none absolute inset-x-0 bottom-32 h-0">
+        {range(9).map((i) => (
+          <span
+            key={i}
+            className="pt-floatup absolute"
+            style={{ left: `${8 + rnd(i, 1) * 76}%`, animationDelay: `${i * -0.9}s`, "--pt-sway": `${(rnd(i, 2) * 90 - 60).toFixed(0)}px` }}
+          >
+            <Motif m={c("heart", ["#ef5b7b", "#f7a1bd", "#c9b5f5"][i % 3])} size={14 + Math.round(rnd(i, 3) * 16)} />
+          </span>
+        ))}
+      </div>
+      <svg aria-hidden="true" viewBox="0 0 230 70" className="absolute bottom-[88px] w-full"><path d="M4 70 L115 4 L226 70Z" fill="#e5799b" /></svg>
+      <div className="relative overflow-hidden">
+      <div className="pt-letter relative mx-4 rounded-lg border border-[#f3c3d3] bg-white px-4 pb-20 pt-4 text-center text-[13px] text-ink">
+        <span className="mb-1 block text-[17px] font-semibold text-[#b3244d]">Happy Valentine&apos;s!</span>
+        Made with love, rendered with patience.
+        <button type="button" aria-label="Hide greeting" onClick={close} className="absolute right-1 top-0 px-2 py-1 text-ink/50 hover:text-ink">×</button>
+      </div>
+      <svg aria-hidden="true" viewBox="0 0 230 92" className="relative -mt-[72px] block w-full">
+        <path d="M4 2 L115 62 L226 2 V82 A8 8 0 0 1 218 90 H12 A8 8 0 0 1 4 82Z" fill="#f9b6cc" />
+        <path d="M6 88 L92 50 M224 88 L138 50" stroke="#e5799b" strokeWidth="2" />
+        <Motif m={c("heart", "#d92f5b")} size={34} x={98} y={42} />
+      </svg>
+      </div>
+    </div>
+  );
+}
+
+/* ---------- Eid al-Fitr: lanterns in a night sky ---------- */
+
+const LANTERNS = [[300, 46, 34, 0], [390, 20, 26, 1], [640, 34, 30, 2], [770, 8, 24, 0], [1150, 8, 24, 1], [1280, 38, 32, 0], [1480, 18, 26, 2], [1580, 50, 36, 1]];
+
+const EidNight = () => (
+  <Bar
+    big
+    className="h-40"
+    style={{ backgroundColor: "#10304a" }}
+    hi="Eid Mubarak!"
+    text="Wishing you peace, joy and a table full of good food."
+    art={
+      <Wide h={160}>
+        <Motif m="crescent" size={84} x={480} y={22} />
+        {range(26).map((i) => <circle key={i} cx={rnd(i, 1) * 1920} cy={6 + rnd(i, 2) * 90} r={0.8 + rnd(i, 3) * 1.4} fill="#fff" opacity=".7" />)}
+        {LANTERNS.map(([x, len, s, k], i) => (
+          <g key={i} className="pt-sway" style={{ transformOrigin: `${x}px 0px`, animationDelay: `${i * -0.8}s` }}>
+            <path d={`M${x} 0 V${len}`} stroke={GOLD} strokeWidth="1.3" strokeDasharray="3 2" />
+            <Motif m={c("lantern", ["#14b8a6", "#8f88ea", "#ef7f5b"][k])} size={s} x={x - s / 2} y={len} />
+          </g>
+        ))}
+      </Wide>
+    }
+  />
+);
+
+/* ---------- Easter: an egg hunt ---------- */
+
+const EGGS = [["#c9c6f7", "#8f88ea"], ["#fbeb9a", "#e0a92b"], ["#fbd0e0", "#ea6f9c"], ["#b6f0e0", "#37b5a2"], ["#fbd3b4", "#e58a4e"], ["#cfe6fb", "#5d9fd6"]].map(([a, d]) => ["egg", { c: a, d }]);
+
+// Eggs peep over the top edges of the page's own cards; clicking one finds it.
+function EggHunt() {
+  const cards = useCards("easter");
+  const [found, setFound] = useState([]);
+  const [open, close] = useGreeting(); // closing the bar ends the hunt
+  const total = open && cards.length ? EGGS.length : 0;
+  const done = total > 0 && found.length === total;
+  return (
+    <>
+      <Bar
+        className="min-h-12"
+        style={{ backgroundColor: "#4a3f8f" }}
+        onClose={close}
+        hi="Happy Easter!"
+        text={
+          <>
+            {done ? "You found every egg!" : "There are six eggs hidden on this page."}
+            <span role="status" aria-label={`${found.length} of ${EGGS.length} eggs found`} className="ml-3 inline-flex gap-1 align-middle">
+              {EGGS.map((m, i) => <span key={i} className={found.includes(i) ? "" : "opacity-25 grayscale"}><Motif m={m} size={18} /></span>)}
+            </span>
+          </>
+        }
+      />
+      <div className="absolute left-0 top-0 z-20">
+        {total > 0 && EGGS.map((m, i) => {
+          if (found.includes(i)) return null;
+          // Spread over the cards; a second egg on a card goes to its far side.
+          const card = cards[Math.floor((i * cards.length) / EGGS.length)];
+          const x = card.x + 24 + (card.w - 84) * ((i * 0.44 + 0.12) % 1);
+          return (
+            <button
+              key={i}
+              type="button"
+              aria-label="Hidden Easter egg"
+              onClick={() => setFound((f) => (f.includes(i) ? f : [...f, i]))}
+              className="pt-peep absolute h-[19px] w-9 cursor-pointer overflow-hidden"
+              style={{ left: x, top: card.y - 18 }}
+            >
+              <span className="flex justify-center pt-[3px]" style={{ animationDelay: `${i * -1.3}s` }}><Motif m={m} size={30} /></span>
+            </button>
+          );
+        })}
+      </div>
+      {done && (
+        <div aria-hidden="true" className="pt-festive-sky pointer-events-none fixed bottom-0 left-0 z-30">
+          <div className="pt-parade flex items-end gap-4">
+            {["bunny", "chick", "bunny", "chick", "chick"].map((m, i) => (
+              <span key={i} className="pt-hop" style={{ animationDelay: `${i * -0.17}s` }}><Motif m={m} size={m === "bunny" ? 72 : 40} /></span>
+            ))}
+          </div>
+        </div>
+      )}
+    </>
+  );
+}
+
+/* ---------- Halloween: slime, webs and a pumpkin pile ---------- */
+
+const SLIME = (() => {
+  let d = "M0 0 V3";
+  let x = 0;
+  for (let i = 0; x < 1900; i++) {
+    x += 8 + rnd(i, 1) * 46;
+    const r = 3 + rnd(i, 2) * 3.5;
+    const y = 5 + rnd(i, 3) ** 2 * 12;
+    d += ` H${x.toFixed(1)} V${y.toFixed(1)} a${r.toFixed(1)} ${r.toFixed(1)} 0 0 0 ${(2 * r).toFixed(1)} 0 V3`;
+    x += 2 * r;
+  }
+  return `${d} H1920 V0Z`;
+})();
+
+const Slime = () => (
+  <Bar
+    className="h-12"
+    style={{ backgroundColor: "#4b3a78" }}
+    hi="Happy Halloween!"
+    text="May only your topology be scary."
+    edge={
+      <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-full -mt-px h-6">
+        <svg className="h-full w-full" viewBox="0 0 1920 24" preserveAspectRatio="xMidYMin slice"><path d={SLIME} fill="#4b3a78" /></svg>
+      </div>
+    }
+  />
+);
+
+function Web({ flip }) {
+  const spokes = [0, 18, 36, 54, 72, 90].map((a) => (a * Math.PI) / 180);
+  const at = (a, r) => `${(Math.cos(a) * r).toFixed(1)} ${(Math.sin(a) * r).toFixed(1)}`;
+  return (
+    <svg viewBox="0 0 170 170" className={`absolute top-0 ${flip ? "right-0 h-[110px] w-[110px] -scale-x-100 sm:h-[180px] sm:w-[180px]" : "left-0 h-[72px] w-[72px] sm:h-[100px] sm:w-[100px]"}`} fill="none" stroke="#7c7398" strokeOpacity=".55" strokeWidth="1.1">
+      {spokes.map((a) => <path key={a} d={`M0 0 L${at(a, 166)}`} />)}
+      {[34, 62, 92, 124, 154].map((r) => (
+        <path key={r} d={spokes.slice(1).reduce((d, a, i) => `${d} Q${at((a + spokes[i]) / 2, r * 0.86)} ${at(a, r)}`, `M${at(0, r)}`)} />
+      ))}
+    </svg>
+  );
+}
+
+const Webs = () => (
+  <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-full">
+    <Web /><Web flip />
+    {[["left-[18px]", 250, 38, 0], ["right-[16px]", 360, 44, -3]].map(([side, len, s, delay]) => (
+      <span key={side} className={`absolute top-0 overflow-hidden max-xl:hidden ${side}`}>
+        <span className="pt-yoyo flex flex-col items-center" style={{ animationDelay: `${delay}s` }}>
+          <span className="w-px bg-[#8d86a8]" style={{ height: len }} />
+          <Motif m="spider" size={s} />
+        </span>
+      </span>
+    ))}
+  </div>
+);
+
+// One swarm crossing together, rather than bats scattered about.
+const Swarm = () => (
+  <div aria-hidden="true" className="pt-festive-sky pointer-events-none fixed inset-0 -z-10 overflow-hidden">
+    <div className="pt-drift absolute top-[32%]" style={{ animationDuration: "22s", "--pt-sway": "-70px" }}>
+      {range(13).map((i) => (
+        <span key={i} className="pt-flap absolute" style={{ left: -rnd(i, 1) * 320, top: rnd(i, 2) * 170, animationDelay: `${-rnd(i, 3)}s` }}>
+          <Motif m={c("bat", i % 3 ? "#4b3a78" : "#8a76c0")} size={22 + Math.round(rnd(i, 4) * 30)} />
+        </span>
+      ))}
+    </div>
+  </div>
+);
+
+/* ---------- Madaraka Day: a savannah panorama ---------- */
+
+const MadarakaBar = () => (
+  <Bar
+    left
+    className="min-h-14 pb-2"
+    style={{ backgroundColor: INK }}
+    hi="Happy Madaraka Day!"
+    text="Celebrating the day Kenya took charge of its own story."
+    edge={<div aria-hidden="true" className="absolute inset-x-0 bottom-0 h-2" style={{ background: `linear-gradient(#fff 0 1px, ${K_RED} 1px 4px, #fff 4px 5px, ${K_GREEN} 5px)` }} />}
+  />
+);
+
+/* ---------- Jamhuri Day: the flag itself, flying ---------- */
+
+// A wavy band from y0 to y1, one 480-unit wave repeated, wide enough to slide.
+function wave(y0, y1) {
+  const edge = (y, dir) => range(10).map(() => `q${dir * 60} -12 ${dir * 120} 0 t${dir * 120} 0`).join(" ");
+  return `M0 ${y0} ${edge(y0, 1)} V${y1} ${edge(y1, -1)}Z`;
+}
+
+const FlyingFlag = () => {
+  const [open, close] = useGreeting();
+  if (!open) return null;
+  return (
+    <div className="relative h-36 overflow-hidden text-white" style={{ backgroundColor: INK }}>
+      <svg aria-hidden="true" className="absolute inset-0 h-full w-full" viewBox="0 0 1920 144" preserveAspectRatio="xMidYMid slice">
+        <g className="pt-flag">
+          <path d={wave(38, 170)} fill="#fff" /><path d={wave(43, 170)} fill={K_RED} />
+          <path d={wave(106, 170)} fill="#fff" /><path d={wave(111, 170)} fill={K_GREEN} />
+          {range(10).map((i) => <path key={i} d={`M${i * 240 + 130} 0 h90 l-24 144 h-90Z`} fill="#000" opacity=".09" />)}
+        </g>
+        <g className="max-sm:hidden"><Motif m="shield" size={132} x={440} y={6} /><Motif m="shield" size={132} x={1348} y={6} /></g>
+      </svg>
+      <p className="absolute inset-x-0 top-[50px] flex h-[49px] flex-col items-center justify-center px-10 text-center text-[12px] leading-tight sm:text-[13px]">
+        <span className="text-[17px] font-semibold sm:text-[21px]">Happy Jamhuri Day!</span>
+        <span>Celebrating Kenya, proudly independent.</span>
+      </p>
+      <Close onClick={close} />
+    </div>
+  );
+};
+
+/* ---------- Mashujaa Day: a medal and a guard of honour ---------- */
+
+const MedalBar = () => (
+  <Bar
+    className="min-h-12"
+    style={{ backgroundColor: "#7c1722" }}
+    hi="Happy Mashujaa Day!"
+    text="To Kenya's heroes, past and present."
+    edge={<span aria-hidden="true" className="pt-sway pointer-events-none absolute left-[60%] top-full origin-top max-lg:hidden"><Motif m="medal" size={88} /></span>}
+  />
+);
+
+/* ---------- Labour Day: hazard tape and turning gears ---------- */
+
+function HazardTape() {
+  const [open, close] = useGreeting();
+  if (!open) return null;
+  return (
+    <div className="relative flex min-h-14 items-center justify-center px-12 py-2" style={{ background: `repeating-linear-gradient(-45deg, ${GOLD} 0 24px, ${INK} 24px 48px)` }}>
+      <p className="relative rounded-lg bg-white py-2 pl-4 pr-10 text-center text-[13px] text-ink">
+        <span className="font-semibold">Happy Labour Day!</span> Put the tools down. The render can wait.
+        <Close dark onClick={close} />
+      </p>
+    </div>
+  );
+}
+
+/* ---------- Mazingira Day: vines that grow as you scroll ---------- */
+
+function Vines() {
+  const [grown, setGrown] = useState(0.35);
+  useEffect(() => {
+    const onScroll = () => {
+      const room = document.documentElement.scrollHeight - window.innerHeight;
+      setGrown(0.35 + 0.65 * (room > 0 ? Math.min(1, window.scrollY / room) : 1));
+    };
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll);
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+    };
+  }, []);
+  return (
+    <div aria-hidden="true" className="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
+      {["left-0", "right-0 -scale-x-100"].map((side) => (
+        <div key={side} className={`absolute inset-y-0 w-[72px] transition-[clip-path] duration-700 ease-out ${side}`} style={{ clipPath: `inset(0 0 ${((1 - grown) * 100).toFixed(1)}% 0)` }}>
+          <svg width="72" height="1400" viewBox="0 0 72 1400" className="block">
+            <path d={`M30 0 ${range(14).map((i) => `q${i % 2 ? -26 : 26} 50 0 100`).join(" ")}`} fill="none" stroke="#3b9b5f" strokeWidth="3.5" />
+            {range(38).map((i) => {
+              const y = 14 + i * 37;
+              const x = 30 + Math.sin((y / 100) * Math.PI) * 13;
+              const s = 22 + rnd(i, 1) * 14;
+              return (
+                <g key={i} transform={`translate(${x.toFixed(1)} ${y}) rotate(${i % 2 ? 60 : -120}) translate(${(-s * 0.13).toFixed(1)} ${(-s * 0.9).toFixed(1)})`}>
+                  <Motif m={i % 7 === 3 ? c("flower", "#fbd0e0") : c("leaf", ["#4faf62", "#9ccc4a", "#2f8f6b"][i % 3])} size={s} />
+                </g>
+              );
+            })}
+          </svg>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+const Note = ({ hi, text, m, bg }) => {
+  const [open, close] = useGreeting();
+  if (!open) return null;
+  return (
+    <div className="mx-auto w-full max-w-[1360px] px-4 pt-6 sm:px-8">
+      <p className="relative flex items-center gap-4 rounded-xl py-3 pl-5 pr-12 text-[14px] text-ink" style={{ backgroundColor: bg }}>
+        <span aria-hidden="true" className="shrink-0"><Motif m={m} size={44} /></span>
+        <span><span className="block text-[17px] font-semibold">{hi}</span>{text}</span>
+        <Close dark onClick={close} />
+      </p>
+    </div>
+  );
+};
+
+/* ---------- Earth Day: a planet turning under the page ---------- */
+
+function Toast() {
+  const [open, close] = useGreeting();
+  if (!open) return null;
+  return (
+    <p className="fixed bottom-5 left-5 z-30 flex max-w-[330px] items-center gap-3 rounded-full py-2 pl-2 pr-12 text-[13px] leading-snug text-white" style={{ backgroundColor: "#17476b" }}>
+      <span aria-hidden="true" className="shrink-0"><Motif m="globe" size={58} /></span>
+      <span><span className="block text-[15px] font-semibold text-lemon">Happy Earth Day!</span>The best environment ever made. Look after it.</span>
+      <Close onClick={close} />
+    </p>
+  );
+}
+
+/* ---------- Women's Day: flowers climbing down both sides ---------- */
+
+const BLOOMS = ["#f08bb4", "#a79bf0", "#c9b5f5", "#8f5bd6", "#f9c6d8"];
+
+const Blooms = () => (
+  <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-full h-[560px] overflow-x-clip">
+    {["left-0", "right-0 -scale-x-100"].map((side, k) => (
+      <div key={side} className={`absolute top-0 ${side}`}>
+        {range(30).map((i) => {
+          const s = i < 6 ? 46 - i * 3 : Math.round(62 - i * 1.3 - rnd(i, 1) * 14);
+          const y = i < 6 ? -16 + rnd(i, 2) * 6 : (i - 6) * 20;
+          const x = i < 6 ? i * 32 - 20 : -16 + rnd(i, 3) * 44;
+          return (
+            <span key={i} className={`absolute ${i > 5 ? "max-sm:hidden" : ""}`} style={{ left: x, top: y }}>
+              <Motif m={i % 5 === 4 ? c("leaf", "#5cb87c") : c("flower", BLOOMS[(i + k) % 5])} size={s} />
+            </span>
+          );
+        })}
+      </div>
+    ))}
+  </div>
+);
+
+/* ---------- Mother's Day: a greeting card on the page ---------- */
+
+function GreetingCard() {
+  const [open, close] = useGreeting();
+  if (!open) return null;
+  return (
+    <div className="mx-auto w-full max-w-[1360px] px-4 pt-8 sm:px-8">
+      <div className="relative flex items-center gap-5 overflow-hidden rounded-3xl border-2 border-dashed border-[#eb9db8] bg-[#ffeaf1] px-5 py-5 text-ink sm:gap-8 sm:px-10">
+        <span aria-hidden="true" className="pt-sway origin-bottom shrink-0"><span className="sm:hidden"><Motif m="bouquet" size={84} /></span><span className="hidden sm:block"><Motif m="bouquet" size={140} /></span></span>
+        <p className="text-[14px]"><span className="mb-1 block text-[22px] font-semibold text-[#a32a59] sm:text-[32px]">Happy Mother&apos;s Day!</span>To the mums who kept every drawing.</p>
+        <div aria-hidden="true" className="absolute bottom-0 right-16 hidden items-end gap-1 lg:flex">
+          {[["tulip", 96], [c("daisy", "#a79bf0"), 120], [c("tulip", "#f5a06b"), 84], ["daisy", 132], [c("tulip", "#a79bf0"), 104], [c("daisy", "#f5a06b"), 88]].map(([m, s], i) => <Motif key={i} m={m} size={s} />)}
+        </div>
+        <button type="button" aria-label="Hide greeting" onClick={close} className="absolute right-3 top-2 px-2 text-ink/60 hover:text-ink">×</button>
+      </div>
+    </div>
+  );
+}
+
+/* ---------- Father's Day: the workshop wall ---------- */
+
+function Workshop() {
+  const [open, close] = useGreeting();
+  if (!open) return null;
+  const hung = [["wrench", 430, 50], [c("tie", "#4a7fd0"), 520, 74], [c("wrench", "#d9534f"), 610, 42], [c("tie", "#14a594"), 1310, 74], ["wrench", 1400, 50], [c("tie", "#d9534f"), 1480, 74]];
+  const shelf = [["mug", 320, 56], [c("hardhat", GOLD), 395, 46], ["mug", 690, 46], ["cone", 1220, 50], ["mug", 1560, 58], [c("hardhat", "#6db9ee"), 1640, 48]];
+  return (
+    <div className="relative h-36 overflow-hidden" style={{ backgroundColor: "#e6cba0", backgroundImage: "radial-gradient(#b98f58 1.6px, transparent 2px)", backgroundSize: "18px 18px" }}>
+      <div aria-hidden="true">
+        <Wide h={144}>
+          {hung.map(([m, x, s], i) => <g key={i}><circle cx={x} cy="9" r="3.5" fill="#6b4a26" /><Motif m={m} size={s} x={x - s / 2} y={9} /></g>)}
+          {shelf.map(([m, x, s], i) => <Stand key={i} m={m} x={x} y={134} s={s} />)}
+          <rect y="133" width="1920" height="11" fill="#8a5a34" />
+        </Wide>
+      </div>
+      <div className="absolute inset-x-4 top-1/2 -translate-y-[56%]">
+        <div className="relative mx-auto w-fit rounded-xl border-2 border-[#8a5a34] bg-white py-3 pl-6 pr-11 text-center text-[13px] text-ink">
+          <span className="block text-[20px] font-semibold text-[#1f3f6e]">Happy Father&apos;s Day!</span>
+          To the dads who can fix anything, except their own PC.
+          <Close dark onClick={close} />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ---------- Africa Day: woven cloth borders and drums ---------- */
+
+// One repeat of the cloth, 40x80.
+function Cloth({ id }) {
+  return (
+    <svg width="100%" height="100%" className="block">
+      <pattern id={id} width="40" height="80" patternUnits="userSpaceOnUse">
+        <rect width="40" height="80" fill="#7a3413" />
+        <path d="M0 0 L20 16 L40 0Z M0 80 L20 64 L40 80Z" fill={GOLD} /><path d="M6 0 L20 10 L34 0Z M6 80 L20 70 L34 80Z" fill={INK} />
+        <path d="M20 20 L36 40 L20 60 L4 40Z" fill={K_GREEN} /><path d="M20 29 L29 40 L20 51 L11 40Z" fill={GOLD} /><path d="M20 35 L24 40 L20 45 L16 40Z" fill={K_RED} />
+        <path d="M0 24 L9 40 L0 56Z M40 24 L31 40 L40 56Z" fill="#e5733a" transform="translate(0 0)" opacity=".9" />
+      </pattern>
+      <rect width="100%" height="100%" fill={`url(#${id})`} />
+    </svg>
+  );
+}
+
+const ClothSides = () => (
+  <div aria-hidden="true" className="pointer-events-none fixed inset-0 -z-10 max-sm:hidden">
+    <div className="absolute inset-y-0 left-0 w-5 xl:w-10"><Cloth id="pt-cloth-l" /></div>
+    <div className="absolute inset-y-0 right-0 w-5 xl:w-10"><Cloth id="pt-cloth-r" /></div>
+  </div>
+);
+
+/* ---------- World Art Day: one big brush stroke, and a cube stack ---------- */
+
+function BrushStroke() {
+  const [open, close] = useGreeting();
+  if (!open) return null;
+  return (
+    <div className="mx-auto w-full max-w-[1360px] px-4 pt-6 sm:px-8">
+      <div className="relative h-[92px] max-w-[760px]">
+        <svg aria-hidden="true" className="absolute inset-0 h-full w-full" viewBox="0 0 760 92" preserveAspectRatio="none" fill="none" strokeLinecap="round">
+          <path className="pt-paint" pathLength="1" d="M44 50 C200 36 420 58 690 42" stroke="#0f8f82" strokeWidth="68" />
+          <path className="pt-paint" pathLength="1" d="M30 24 C240 12 460 30 724 18 M36 78 C260 68 420 88 708 70" stroke="#0f8f82" strokeWidth="9" />
+          <path className="pt-paint max-sm:hidden" pathLength="1" d="M60 30 C260 20 460 38 680 26 M90 70 C300 62 440 76 640 64" stroke="#4fc9b8" strokeWidth="3" />
+        </svg>
+        <p className="relative flex h-full flex-col justify-center pl-8 pr-24 text-[13px] leading-tight text-white sm:text-[14px]">
+          <span className="text-[18px] font-semibold sm:text-[24px]">Happy World Art Day!</span>Go make something, even if it&apos;s a default cube.
+        </p>
+        <span aria-hidden="true" className="absolute -right-2 -top-3 rotate-[38deg] max-sm:hidden"><Motif m={c("brush", "#0f8f82")} size={104} /></span>
+        <button type="button" aria-label="Hide greeting" onClick={close} className="absolute right-12 top-1/2 -translate-y-1/2 px-2 text-white/80 hover:text-white sm:right-28">×</button>
+      </div>
+    </div>
+  );
+}
+
+/* ---------- Diwali: a rangoli ringed with lamps ---------- */
+
+const LampRow = () => (
+  <Bar
+    className="h-28 pb-9"
+    style={{ backgroundColor: "#57204f" }}
+    big
+    hi="Happy Diwali!"
+    text="May your lights always be well placed."
+    art={
+      <div className="absolute inset-x-0 bottom-1 flex justify-center gap-5">
+        {range(31).map((i) => <span key={i} className="pt-light shrink-0" style={{ animationDelay: `${0.25 + Math.abs(i - 15) * 0.12}s` }}><Motif m="diya" size={28} /></span>)}
+      </div>
+    }
+  />
+);
+
+/* ---------- Which scene fills which slots ---------- */
+
+const SCENES = {
+  valentines: { under: LoveLetter },
+  eidfitr: { top: EidNight },
+  eidadha: { top: () => <Bar left className="min-h-11" style={{ backgroundColor: "#0c4a44" }} hi="Eid al-Adha Mubarak!" text="Wishing you and your family a blessed celebration." /> },
+  easter: { top: EggHunt },
+  halloween: { top: Slime, hang: Webs, back: Swarm },
+  madaraka: { top: MadarakaBar },
+  jamhuri: { top: FlyingFlag },
+  mashujaa: { top: MedalBar },
+  labour: { top: HazardTape },
+  mazingira: { under: () => <Note m="sapling" bg="#cdeed3" hi="Happy Mazingira Day!" text="Plant a tree today. Scroll down and watch these vines grow." />, back: Vines },
+  earthday: { under: Toast },
+  womensday: { top: () => <Bar className="min-h-12" style={{ backgroundColor: "#4f2a86" }} hi="Happy International Women's Day!" text="To the women shaping 3D, and everything else." />, hang: Blooms },
+  mothersday: { under: GreetingCard },
+  fathersday: { top: Workshop },
+  africaday: { top: () => <Bar className="min-h-11" style={{ backgroundColor: "#7a3413" }} hi="Happy Africa Day!" text="One continent, endless stories to model." />, back: ClothSides },
+  artday: { under: BrushStroke },
+  diwali: { top: LampRow },
+};
+
+export function FestiveScene({ slot }) {
+  const season = useSeason();
+  if (slot === "foot") return SCENES[season] ? <FestiveFooter season={season} /> : null;
+  const Part = SCENES[season]?.[slot];
+  return Part ? <Part /> : null;
+}

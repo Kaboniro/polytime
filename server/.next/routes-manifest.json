@@ -176,6 +176,12 @@
       "namedRegex": "^/admin/activity(?:/)?$"
     },
     {
+      "page": "/admin/designs",
+      "regex": "^/admin/designs(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/admin/designs(?:/)?$"
+    },
+    {
       "page": "/admin/login",
       "regex": "^/admin/login(?:/)?$",
       "routeKeys": {},
