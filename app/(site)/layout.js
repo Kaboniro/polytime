@@ -17,6 +17,7 @@ import { SITE_DESCRIPTION, SITE_NAME, SITE_TAGLINE, siteUrl } from "@/lib/site";
 import CookiePrefsLink from "@/components/CookiePrefsLink";
 import NavLinks from "@/components/NavLinks";
 import { FestiveCardSnow, FestiveGarland, FestiveHat, FestiveSky, FestiveSnowPile, FestiveStrip } from "@/components/Festive";
+import { FestiveScene } from "@/components/FestiveScenes";
 import { HexClockLogo } from "@/components/polytime-ui";
 
 // DM Sans: a soft, clean sans for the light app look. (Variable name
@@ -74,7 +75,8 @@ export default async function SiteLayout({ children }) {
   // is and isn't recorded — never the IP address itself.
   const cookieStore = await cookies();
   const headerStore = await headers();
-  if (cookieStore.get("cg_consent")?.value === "1") {
+  // Previews inside the admin's Designs page (an iframe) are not visits.
+  if (cookieStore.get("cg_consent")?.value === "1" && headerStore.get("sec-fetch-dest") !== "iframe") {
     const visitorId = cookieStore.get("cg_visitor")?.value;
     if (visitorId) {
       recordPageView({ visitorId, path: headerStore.get("x-pathname") || "/", headers: headerStore });
@@ -95,6 +97,7 @@ export default async function SiteLayout({ children }) {
             phones the tabs drop to a second row that scrolls sideways. Its
             height is --site-header-h (app/globals.css) — keep them in step. */}
         <FestiveStrip />
+        <FestiveScene slot="top" />
         <header className="sticky top-0 z-40 border-b border-neutral-800 bg-white text-ink">
           <div className="mx-auto grid max-w-[1360px] grid-cols-[1fr_auto] items-center gap-x-3 px-4 pt-3 sm:px-8 md:h-[72px] md:grid-cols-[auto_1fr_auto] md:gap-x-10 md:pt-0">
             <a href="/" className="flex items-center gap-2 text-[17px] tracking-tight text-ink">
@@ -118,10 +121,14 @@ export default async function SiteLayout({ children }) {
             </a>
           </div>
           <FestiveGarland />
+          <FestiveScene slot="hang" />
         </header>
+        <FestiveScene slot="under" />
         <main className="mx-auto w-full max-w-[1360px] flex-1 px-4 pt-8 pb-16 sm:px-8">{children}</main>
         <FestiveSky />
+        <FestiveScene slot="back" />
         <FestiveCardSnow />
+        <FestiveScene slot="foot" />
         <footer className="relative bg-ink">
           <FestiveSnowPile />
           <div className="mx-auto flex max-w-[1360px] flex-wrap items-center gap-x-6 gap-y-3 px-4 py-6 text-[13px] text-white/65 sm:px-8">
