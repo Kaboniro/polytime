@@ -12,12 +12,20 @@ const PAGES = [
 ];
 const SCREENS = { desktop: { label: "Desktop", w: 1440, h: 900 }, phone: { label: "Phone", w: 390, h: 780 } };
 
+// Put into the previewed page. The greeting is at the very top and the main
+// artwork on the footer, more than a screen apart, so "Whole design" cuts the
+// page's own content short to bring both into view. The cookie notice would
+// cover the footer.
+const NO_NOTICE = '[aria-label="Cookie preferences"]{display:none!important}';
+const WHOLE = "body{height:100vh;min-height:0!important;overflow:hidden}body>*{flex-shrink:0}body>main{flex:1 1 0!important;min-height:0;overflow:hidden;padding-bottom:0!important}";
+
 // A list of the seasonal designs beside a live, working copy of the site with
 // the chosen one switched on (?festive=<id>, see components/Festive.js).
 export default function DesignPreview({ items, initial }) {
   const [id, setId] = useState(initial);
   const [page, setPage] = useState("/");
   const [screen, setScreen] = useState("desktop");
+  const [whole, setWhole] = useState(true);
   const [run, setRun] = useState(0); // bumped to replay the opening animations
   const [room, setRoom] = useState(0);
   const box = useRef(null);
@@ -35,6 +43,22 @@ export default function DesignPreview({ items, initial }) {
     return () => ro.disconnect();
   }, []);
 
+  const dress = () => {
+    const win = frame.current?.contentWindow;
+    const doc = win?.document;
+    if (!doc?.head) return;
+    let style = doc.getElementById("pt-preview");
+    if (!style) {
+      style = doc.createElement("style");
+      style.id = "pt-preview";
+      doc.head.append(style);
+    }
+    style.textContent = NO_NOTICE + (whole ? WHOLE : "");
+    win.scrollTo(0, 0);
+    win.dispatchEvent(new Event("scroll")); // some designs grow as the page scrolls
+  };
+  useEffect(dress, [whole]);
+
   const choose = (next) => {
     setId(next);
     // Keep the address in step, so a refresh or a shared link opens the same one.
@@ -45,7 +69,6 @@ export default function DesignPreview({ items, initial }) {
     const win = frame.current?.contentWindow;
     win?.scrollTo({ top: bottom ? win.document.documentElement.scrollHeight : 0, behavior: "smooth" });
   };
-
 
   return (
     <div className="grid gap-6 lg:grid-cols-[17rem_minmax(0,1fr)] lg:items-start">
@@ -82,6 +105,10 @@ export default function DesignPreview({ items, initial }) {
             <button type="button" onClick={() => step(1)} aria-label="Next design" className={btnIcon}>→</button>
             <h2 className="ml-1 text-[17px] font-medium text-ink">{current.name}</h2>
           </div>
+          <div role="group" aria-label="How much to show" className={segmented}>
+            <button type="button" aria-pressed={whole} onClick={() => setWhole(true)} className={segment(whole)}>Whole design</button>
+            <button type="button" aria-pressed={!whole} onClick={() => setWhole(false)} className={segment(!whole)}>Full page</button>
+          </div>
           <div role="group" aria-label="Screen size" className={segmented}>
             {Object.entries(SCREENS).map(([key, s]) => (
               <button key={key} type="button" aria-pressed={screen === key} onClick={() => setScreen(key)} className={segment(screen === key)}>{s.label}</button>
@@ -90,8 +117,12 @@ export default function DesignPreview({ items, initial }) {
           <select aria-label="Page" value={page} onChange={(e) => setPage(e.target.value)} className="rounded-xl border border-neutral-700 bg-white px-3 py-2 text-[13px] text-ink">
             {PAGES.map(([href, label]) => <option key={href} value={href}>{label} page</option>)}
           </select>
-          <button type="button" onClick={() => scrollFrame(false)} className={btnSecondary}>Top</button>
-          <button type="button" onClick={() => scrollFrame(true)} className={btnSecondary}>Footer</button>
+          {!whole && (
+            <>
+              <button type="button" onClick={() => scrollFrame(false)} className={btnSecondary}>Top</button>
+              <button type="button" onClick={() => scrollFrame(true)} className={btnSecondary}>Footer</button>
+            </>
+          )}
           <button type="button" onClick={() => setRun((r) => r + 1)} className={btnSecondary}>Replay</button>
           <a href={src} target="_blank" rel="noreferrer" className={btnSecondary}>Open ↗</a>
         </div>
@@ -102,6 +133,7 @@ export default function DesignPreview({ items, initial }) {
                 key={`${src}-${run}`}
                 ref={frame}
                 src={src}
+                onLoad={dress}
                 title={`${current.name} on the public site`}
                 className="block origin-top-left border-0"
                 style={{ width: w, height: h, transform: `scale(${scale})` }}
