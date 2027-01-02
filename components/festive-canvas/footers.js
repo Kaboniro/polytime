@@ -8,6 +8,7 @@
 // here; FestiveCanvas.js sends the size, the mouse and whether it is on screen.
 // Loaded only when an occasion is on. Nothing runs while the scene is off
 // screen, and visitors who prefer reduced motion get a still.
+import { paint as paintPage } from "./paint";
 
 const INK = "#1b2430"; // --color-ink, the footer's background
 const PAD = 60; // extra drawn past each side, for layers that shift
@@ -2617,59 +2618,453 @@ function afroCity(W, H, k) {
   };
 }
 
-// World Art Day: a landscape of cubes that rises under the mouse.
-function cubes(W, H, k) {
-  const A = Math.max(13, 19 * k); // half a cube's width
+// World Art Day: where painting meets 3D. A night sky of moving brush strokes,
+// in the spirit of Van Gogh, over a village, cypresses and wheat fields built
+// from cubes. The mouse stirs the paint and raises the cubes.
+function paintedNight(W, H, k) {
+  const wide = W > 700;
+  const A = 2 * Math.max(8, Math.round(12 * k)); // half a cube's width
   const B = A * 0.5;
-  const ramp = [[27, 62, 84], [15, 143, 130], [79, 201, 184], [167, 155, 240], [240, 139, 180], [248, 196, 90], [255, 240, 190]];
-  const colors = Array.from({ length: 64 }, (_, i) => {
-    const f = (i / 63) * (ramp.length - 1);
-    const a = Math.min(ramp.length - 2, Math.floor(f));
-    const c = ramp[a].map((v, j) => v + (ramp[a + 1][j] - v) * (f - a));
-    const css = (q, w = 0) => `rgb(${c.map((v) => Math.round(Math.min(255, v * q + w))).join(",")})`;
-    return [css(1, 20), css(0.86), css(0.66)];
-  });
-  const cells = [];
-  const rowsN = Math.ceil((H * 0.52) / B) + 7;
-  for (let r = 0; r < rowsN; r++)
-    for (let q = -1; q < W / (A * 2) + 1; q++) {
-      const x = q * A * 2 + (r % 2 ? A : 0);
-      const edge = 1 - r / 7;
-      if (edge > 0 && rnd(r * 97 + q, 3) < edge * 0.9) continue; // a broken far edge
-      cells.push({ x, y: H * 0.5 + r * B, lift: 0, n: rnd(r * 31 + q, 5), far: Math.min(1, (r + 2) / 9) });
+  const mix = (p, q, f) => p.map((v, i) => Math.round(v + (q[i] - v) * f));
+  const css = (c, o = 1) => `rgba(${c.join()},${o})`;
+  // Lit from the upper left; the far side falls into cool shade, not grey.
+  const COOL = [38, 62, 132];
+  const disc = (g, x, y, r, fill) => {
+    g.fillStyle = fill;
+    g.beginPath();
+    g.arc(x, y, r, 0, TAU);
+    g.fill();
+  };
+  const WHITE = [255, 255, 255];
+  // Darker and richer, the way a painter would: never towards grey.
+  const deep = (c, f) => {
+    const avg = (c[0] + c[1] + c[2]) / 3;
+    return c.map((v) => Math.round(clamp(avg * f + (v - avg) * 1.15, 0, 255)));
+  };
+  const tones = (c) => [mix(c, WHITE, 0.14), deep(c, 0.86), mix(deep(c, 0.72), COOL, 0.22)];
+  // A face filled with brush dabs running along (ux, uy), in shades around c.
+  const face = (g, pts, [ux, uy], c, seed, w) => {
+    const l = Math.hypot(ux, uy);
+    ux /= l;
+    uy /= l;
+    const shades = [c, c, mix(c, WHITE, 0.16), mix(c, WHITE, 0.32), deep(c, 0.93), deep(c, 0.85), mix(c, [255, 222, 110], 0.22), mix(deep(c, 0.95), [60, 180, 170], 0.16)].map((v) => css(v));
+    g.save();
+    g.beginPath();
+    pts.forEach(([x, y]) => g.lineTo(x, y));
+    g.closePath();
+    g.clip();
+    g.fillStyle = shades[0];
+    g.fill();
+    const cx = pts.reduce((t, q) => t + q[0], 0) / pts.length;
+    const cy = pts.reduce((t, q) => t + q[1], 0) / pts.length;
+    const R = Math.max(...pts.map(([x, y]) => Math.hypot(x - cx, y - cy))) + w;
+    g.lineCap = "round";
+    g.lineWidth = w;
+    const xs = pts.map((q) => q[0]);
+    const ys = pts.map((q) => q[1]);
+    const box = [Math.min(...xs) - w, Math.min(...ys) - w, Math.max(...xs) + w, Math.max(...ys) + w];
+    // One path per shade: far quicker than a stroke per dab.
+    const dabs = shades.map(() => []);
+    let n = 0;
+    for (let v = -R; v <= R; v += w * 0.82)
+      for (let u = -R - rnd(n, seed) * w * 4; u < R; n++) {
+        const len = w * (1.6 + rnd(n, seed + 1) * 3);
+        const lean = (rnd(n, seed + 2) - 0.5) * w * 0.9;
+        const x1 = cx + ux * u - uy * v;
+        const y1 = cy + uy * u + ux * v;
+        const x2 = cx + ux * (u + len) - uy * (v + lean);
+        const y2 = cy + uy * (u + len) + ux * (v + lean);
+        if (Math.max(x1, x2) > box[0] && Math.min(x1, x2) < box[2] && Math.max(y1, y2) > box[1] && Math.min(y1, y2) < box[3]) pick(dabs, n, seed + 3).push(x1, y1, x2, y2);
+        u += len + w * 0.7;
+      }
+    dabs.forEach((d, i) => {
+      if (!d.length) return;
+      g.strokeStyle = shades[i];
+      g.beginPath();
+      for (let j = 0; j < d.length; j += 4) {
+        g.moveTo(d[j], d[j + 1]);
+        g.lineTo(d[j + 2], d[j + 3]);
+      }
+      g.stroke();
+    });
+    g.restore();
+  };
+  // A painted cube on a column, drawn once per colour and brushwork. The cubes
+  // in front hide whatever part of the column isn't needed.
+  const DEEP = 62 * k;
+  const E = 0.6; // overlaps its neighbours, so no gaps show between cubes
+  const DAB = Math.max(3.4, 5 * k);
+  const cube = (c, seed) =>
+    cut(A * 2 + 4, DEEP + B * 2 + 4, (g) => {
+      g.translate(A + 2, B + 2);
+      const a = A + E;
+      const b = a * 0.5;
+      const [top, left, right] = tones(c);
+      face(g, [[-a, 0], [0, b], [0, DEEP + b], [-a, DEEP]], [2, 1], left, seed + 20, DAB);
+      face(g, [[a, 0], [0, b], [0, DEEP + b], [a, DEEP]], [0.25, 1], right, seed + 40, DAB);
+      face(g, [[0, -b], [a, 0], [0, b], [-a, 0]], [2, 0.9 - (seed % 4) * 0.28], top, seed, DAB);
+      // Two loose strokes of light along the front edges.
+      g.lineCap = "round";
+      g.lineWidth = Math.max(1.2, 1.9 * k);
+      g.strokeStyle = css(mix(c, [255, 250, 220], 0.62), 0.85);
+      g.beginPath();
+      g.moveTo(-a * (0.9 - rnd(seed, 7) * 0.2), -b * 0.1 + b * rnd(seed, 7) * 0.2 + 0.5);
+      g.lineTo(-a * 0.12, b * 0.84);
+      g.moveTo(a * (0.2 + rnd(seed, 8) * 0.2), b * (0.76 - rnd(seed, 8) * 0.2));
+      g.lineTo(a * 0.84, b * 0.12);
+      g.stroke();
+    });
+  // n colours blended from a list of stops, each in three kinds of brushwork.
+  // The brushwork stays put as a cube changes colour.
+  const LOOKS = 3;
+  const cubes = (stops, n) =>
+    Array.from({ length: n * LOOKS }, (_, i) => {
+      const f = (Math.floor(i / LOOKS) / (n - 1)) * (stops.length - 1);
+      const j = Math.min(stops.length - 2, Math.floor(f));
+      return cube(mix(stops[j], stops[j + 1], f - j), 1 + (i % LOOKS));
+    });
+  const HILL = 8;
+  const FIELD = 28;
+  const hillCubes = cubes([[70, 92, 186], [66, 116, 196], [64, 146, 190], [58, 158, 158]], HILL);
+  const fieldCubes = cubes([[34, 138, 126], [76, 176, 132], [152, 200, 98], [244, 200, 80], [248, 168, 90], [244, 138, 146]], FIELD);
+  sheet([...hillCubes, ...fieldCubes]);
+  const put3 = (g, c, x, y) => blit(g, c, x - A - 2, y - B - 2);
+  // An upright painted block: (x, y) is the middle of its base, `a` half its width.
+  const block = (g, x, y, a, h, [top, left, right], seed = 1, w = 3.8 * k) => {
+    const b = a * 0.5;
+    face(g, [[x - a, y - h], [x, y - h + b], [x, y + b], [x - a, y]], [0.15, 1], left, seed, w);
+    face(g, [[x + a, y - h], [x, y - h + b], [x, y + b], [x + a, y]], [-0.15, 1], right, seed + 5, w);
+    face(g, [[x, y - h - b], [x + a, y - h], [x, y - h + b], [x - a, y - h]], [2, 1], top, seed + 9, w);
+  };
+
+  /* The sky: each stroke lies along a field of swirls and slides along it. */
+  const swirls = (wide ? [[0.3, 0.4, 92, 1], [0.545, 0.3, 62, -1], [0.7, 0.5, 44, 1]] : [[0.5, 0.42, 74, 1]]).map(([x, y, r, s]) => ({ x: x * W, y: y * H, r: r * k, s }));
+  const lamps = (wide ? [[0.875, 0.3, 40], [0.05, 0.3, 17], [0.155, 0.2, 13], [0.42, 0.2, 15], [0.63, 0.2, 12], [0.755, 0.19, 17]] : [[0.84, 0.28, 27], [0.12, 0.27, 13], [0.33, 0.2, 10]]).map(([x, y, r]) => ({ x: x * W, y: y * H, r: r * k }));
+  const BLUES = ["#1d3b87", "#27509f", "#3568b8", "#4b86cc", "#74a8dd", "#a5caea", "#d5e6f4", "#3aa79c", "#7fd3c6"];
+  const GOLDS = ["#fff6cf", "#ffe692", "#f9cb55", "#f2a93b"];
+  const PALE = ["#d3e0f0", "#c3d5ec", "#dce4f4", "#cfe9e6"];
+  // colour -> its strokes, so each is one path. Most are a still underpainting,
+  // drawn once; the rest move on top of it.
+  const buckets = new Map();
+  const base0 = new Map();
+  const skyH = H * 0.76;
+  const cw = 17 * k;
+  const ch = 8.5 * k;
+  let n = 0;
+  for (let gy = 0; gy < skyH / ch; gy++)
+    for (let gx = -1; gx < W / cw + 1; gx++) {
+      const i = n++;
+      const x = (gx + rnd(i, 1)) * cw;
+      const y = (gy + rnd(i, 2)) * ch;
+      // Loose dabs at the top, where the painting meets the page.
+      const f = clamp((y / H - 0.03) / 0.24, 0, 1);
+      if (rnd(i, 3) > f * 1.25) continue;
+      let vx = 1;
+      let vy = 0.32 * Math.cos(x / (120 * k) + y / (70 * k)) + 0.14 * Math.sin(x / (47 * k));
+      let color = null;
+      let bend = 0; // how tightly the stroke curves
+      let cap = 99;
+      for (const s of swirls) {
+        const dx = x - s.x;
+        const dy = (y - s.y) * 1.25;
+        const d = Math.hypot(dx, dy) || 1;
+        if (d > s.r * 1.25) continue;
+        const pull = clamp((s.r * 1.25 - d) / (s.r * 0.35), 0, 1);
+        vx = vx * (1 - pull) + ((-dy * s.s) / d - (dx / d) * 0.25) * pull;
+        vy = vy * (1 - pull) + ((dx * s.s) / d - (dy / d) * 0.25) * pull;
+        bend = (pull * s.s) / Math.max(d, 12 * k);
+        cap = d * 1.1 + 5 * k;
+        const arm = Math.sin(Math.log(d / (6 * k) + 1) * 5.2 - Math.atan2(dy, dx) * s.s * 2);
+        if (d < s.r * 0.16) color = GOLDS[i % 2];
+        else if (pull > 0.4) color = arm > 0.35 ? pick(["#d5e6f4", "#a5caea", pull > 0.95 ? "#ffe692" : "#a5caea"], i, 5) : arm > -0.35 ? pick(["#74a8dd", "#4b86cc", "#7fd3c6"], i, 5) : pick(BLUES.slice(0, 3), i, 5);
+      }
+      for (const l of lamps) {
+        const dx = x - l.x;
+        const dy = y - l.y;
+        const d = Math.hypot(dx, dy) || 1;
+        if (d > l.r * 2.3) continue;
+        vx = -dy / d;
+        vy = dx / d;
+        bend = 1 / Math.max(d, 7 * k);
+        cap = d * 1.1 + 4 * k;
+        const q = d / l.r;
+        color = q < 0.95 ? GOLDS[q < 0.5 ? 0 : 1] : q < 1.45 ? GOLDS[1 + (i % 3)] : q < 1.9 && i % 3 ? "#ffe692" : pick(["#a5caea", "#d5e6f4", "#74a8dd"], i, 5);
+      }
+      if (!color) color = f < 0.45 ? pick(PALE, i, 6) : BLUES[clamp(Math.floor(6.4 - (y / skyH) * 5.6 + (rnd(i, 7) - 0.5) * 3.4), 0, 6)];
+      if (color && f >= 0.45 && rnd(i, 8) > 0.965) color = BLUES[7 + (i % 2)];
+      const l = Math.hypot(vx, vy) || 1;
+      const to = rnd(i, 12) < 0.62 ? base0 : buckets;
+      if (!to.has(color)) to.set(color, []);
+      to.get(color).push({ x, y, vx: vx / l, vy: vy / l, u: rnd(i, 9), v: 0.07 + rnd(i, 10) * 0.06, bend, len: Math.min(cap, (20 + rnd(i, 11) * 17) * k) });
     }
+  const overCv = sprite(W, skyH, () => {});
+  const over = overCv.cv.getContext("2d");
+  const strokes = (sg, all, t, m) => {
+    sg.lineCap = "round";
+    sg.lineWidth = 5.6 * k;
+    for (const [color, list] of all) {
+      sg.strokeStyle = color;
+      sg.beginPath();
+      for (const s of list) {
+        const u = all === base0 ? 0.3 + s.u * 0.4 : (s.u + t * s.v) % 1;
+        const grow = Math.sin(u * Math.PI);
+        if (grow < 0.12) continue;
+        let { x, y, vx, vy } = s;
+        // Stirred: strokes near the mouse turn to circle it.
+        const dx = x - m.x;
+        const dy = y - m.y;
+        const d2 = dx * dx + dy * dy;
+        if (m.in && d2 < 9500 * k * k) {
+          const q = Math.sqrt(d2) || 1;
+          const w = 1 - q / (97.5 * k);
+          vx += (-dy / q - vx) * w;
+          vy += (dx / q - vy) * w;
+          x += (dx / q) * w * 16 * k;
+          y += (dy / q) * w * 16 * k;
+        }
+        // Slide along the curve, then draw the piece of arc around that point.
+        const go = (u - 0.5) * 20 * k;
+        const half = (s.len * grow) / 2;
+        const turn = go * s.bend;
+        x += vx * go - (vy * go * turn) / 2;
+        y += vy * go + (vx * go * turn) / 2;
+        const ax = vx - vy * turn;
+        const ay = vy + vx * turn;
+        const sag = (half * half * s.bend) / 2;
+        sg.moveTo(x - ax * half - ay * sag, y - ay * half + ax * sag);
+        sg.quadraticCurveTo(x + ay * sag, y - ax * sag, x + ax * half - ay * sag, y + ay * half + ax * sag);
+      }
+      sg.stroke();
+    }
+  };
+  const under = strip(W, H, 0, (g) => {
+    sky(g, W, H, [[0, "rgba(238,241,245,0)"], [0.1, "rgba(195,213,236,.25)"], [0.3, "#8db4de"], [0.52, "#3f72bc"], [0.76, "#264c98"]]);
+    lamps.forEach((l) => {
+      disc(g, l.x, l.y, l.r * 1.5, "rgba(255,230,146,.35)");
+      disc(g, l.x, l.y, l.r * 0.95, "#fbd873");
+    });
+    strokes(g, base0, 0, { in: false });
+  });
+
+  /* Hills, village and cypresses: cubes that stay put, painted once. */
+  const landTop = H * 0.5;
+  const scene = strip(W, H, 0, (g) => {
+    const hill = ridge(0, 1, 170 * k, 2.2);
+    const rows = 10;
+    const townX = W * (wide ? 0.645 : 0.64);
+    for (let r = 0; r < rows; r++)
+      for (let q = Math.floor(-PAD / (A * 2)) - 1; q < (W + PAD) / (A * 2) + 1; q++) {
+        const x = q * A * 2 + (r % 2 ? A : 0);
+        // The ground levels out under the village.
+        const flat = clamp(1.6 - Math.abs(x - townX) / (wide ? 190 * k : 110 * k), 0, 1);
+        const h = ((34 - r * 2.8) * (0.8 - hill(x + r * 24)) * (1 - flat) + 22 * flat + rnd(q * 7 + r, 3) * (9 - flat * 6)) * k;
+        const green = flat > 0.55 && r > 2 && r < 9;
+        put3(g, green ? fieldCubes[(4 + Math.floor(rnd(q + r * 5, 8) * 4)) * LOOKS + Math.floor(rnd(q * 3 + r, 9) * LOOKS)] : hillCubes[clamp(Math.round((r / rows) * (HILL - 2) + rnd(q + r * 13, 4) * 2), 0, HILL - 1) * LOOKS + Math.floor(rnd(q * 3 + r, 9) * LOOKS)], x, landTop + 40 * k + r * B - h);
+      }
+    /* The village. A house stands on its front corner (x, y); its walls run
+       back wl to the left and wr to the right. `turn` swings the ridge round. */
+    const WALLS = [[252, 228, 190], [246, 206, 168], [214, 222, 240]];
+    const ROOFS = { red: [226, 98, 76], plum: [136, 106, 208], teal: [48, 158, 148], gold: [232, 158, 70] };
+    const DW = 3.6 * k;
+    // A point on a wall: u along it from the front corner, z up. Side -1 is left.
+    const on = (x, y, side, u, z) => [x + side * u, y - u / 2 - z];
+    const quad = (pts, fill) => {
+      g.fillStyle = fill;
+      g.beginPath();
+      pts.forEach(([a, b]) => g.lineTo(a, b));
+      g.fill();
+    };
+    const pane = (x, y, side, u, z, w, h, arch = 0) => {
+      const box = (m, fill) => {
+        g.fillStyle = fill;
+        g.beginPath();
+        g.moveTo(...on(x, y, side, u - m, z - m));
+        g.lineTo(...on(x, y, side, u - m, z + h + m));
+        if (arch) g.quadraticCurveTo(...on(x, y, side, u + w / 2, z + h + m + w * 1.1), ...on(x, y, side, u + w + m, z + h + m));
+        else g.lineTo(...on(x, y, side, u + w + m, z + h + m));
+        g.lineTo(...on(x, y, side, u + w + m, z - m));
+        g.fill();
+      };
+      box(2.6 * k, "rgba(255,214,98,.3)");
+      box(1.1 * k, side < 0 ? "#9a5a3c" : "#6d4250");
+      box(0, side < 0 ? "#ffe07a" : "#ffc94d");
+      g.strokeStyle = side < 0 ? "#9a5a3c" : "#6d4250";
+      g.lineWidth = 0.9 * k;
+      g.beginPath();
+      g.moveTo(...on(x, y, side, u + w / 2, z));
+      g.lineTo(...on(x, y, side, u + w / 2, z + h));
+      g.moveTo(...on(x, y, side, u, z + h * 0.5));
+      g.lineTo(...on(x, y, side, u + w, z + h * 0.5));
+      g.stroke();
+    };
+    const walls = (x, y, wl, wr, h, c, seed) => {
+      const shade = mix(deep(c, 0.74), [120, 96, 168], 0.3);
+      face(g, [[x, y], on(x, y, -1, wl, 0), on(x, y, -1, wl, h), [x, y - h]], [-2, -1], c, seed, DW);
+      face(g, [[x, y], on(x, y, 1, wr, 0), on(x, y, 1, wr, h), [x, y - h]], [2, -1], shade, seed + 3, DW);
+      return shade;
+    };
+    const smoke = (x, y, seed) => {
+      g.lineCap = "round";
+      for (let i = 0; i < 6; i++) {
+        const u = i / 5;
+        const px = x + (Math.sin(u * 5 + seed) * 5 + u * 13) * k;
+        const py = y - (4 + i * 6.5) * k;
+        g.strokeStyle = `rgba(${i % 2 ? "236,242,250" : "196,214,240"},${0.9 - u * 0.5})`;
+        g.lineWidth = (2.6 + u * 2.2) * k;
+        g.beginPath();
+        g.moveTo(px - 3 * k, py + 2 * k);
+        g.quadraticCurveTo(px + 1 * k, py + 2.5 * k, px + 4 * k, py - 2 * k);
+        g.stroke();
+      }
+    };
+    const house = ([dx, dy, wl, wr, h, rh, roof, wall, turn, chimney], i) => {
+      const x = townX + dx * k;
+      const y = H * 0.5 + dy * k;
+      [wl, wr, h, rh] = [wl, wr, h, rh].map((v) => v * k);
+      const c = ROOFS[roof];
+      const shade = walls(x, y, wl, wr, h, WALLS[wall], i * 11 + 2);
+      // The gable (a wall's triangle) is on one side, the roof slopes over the other.
+      const side = turn ? -1 : 1;
+      const [gw, rw] = turn ? [wl, wr] : [wr, wl];
+      const top = y - h;
+      const tip = on(x, top, side, gw / 2, rh);
+      face(g, [[x, top + 0.5], on(x, top + 0.5, side, gw, 0), tip], [side * 2, -1], turn ? WALLS[wall] : shade, i * 11 + 5, DW);
+      const out = 3 * k; // the eaves
+      const lift = (p, n) => [p[0] - side * n, p[1] - n / 2];
+      const eave = [x - side * 0 + side * -out * 0.3, top + out * 0.9];
+      const ridge1 = [tip[0] + side * out * 0.7, tip[1] - out * 0.2];
+      const near = [eave[0] + side * out * 0.7, eave[1] - out * 0.1];
+      if (chimney) {
+        const q = lift(tip, rw * 0.62);
+        block(g, q[0], q[1] + 5 * k, 3.6 * k, 14 * k, tones([206, 112, 88]), i, 2.4 * k);
+        smoke(q[0], q[1] - 11 * k, i);
+      }
+      const slope = [near, ridge1, lift(ridge1, rw + out * 1.5), lift(near, rw + out * 1.5)];
+      face(g, slope, [-side * 2, -1], turn ? deep(c, 0.84) : mix(c, WHITE, 0.06), i * 11 + 7, 4.4 * k);
+      // Ridge and eave catch the moon; the far verge is a thin edge of roof.
+      g.lineCap = "round";
+      g.lineWidth = 2 * k;
+      g.strokeStyle = css(mix(c, [255, 240, 200], 0.5));
+      g.beginPath();
+      g.moveTo(...ridge1);
+      g.lineTo(...slope[2]);
+      g.stroke();
+      g.strokeStyle = css(deep(c, 0.68));
+      g.beginPath();
+      g.moveTo(...near);
+      g.lineTo(...ridge1);
+      g.lineTo(...on(x, top + out * 0.9, side, gw + out * 0.8, 0));
+      g.stroke();
+      // Windows along the long wall, a door and an attic window on the gable.
+      const n = Math.max(1, Math.round(rw / (11 * k)));
+      for (let j = 0; j < n; j++) pane(x, y, -side, (rw / n) * (j + 0.5) - 2.6 * k, h * 0.42, 5.2 * k, h * 0.3);
+      const mid = gw / 2;
+      pane(x, y, side, mid - 2 * k, h * 1.02, 4 * k, 4.5 * k);
+      quad([on(x, y, side, mid - 3.4 * k, 0), on(x, y, side, mid - 3.4 * k, h * 0.5), on(x, y, side, mid + 3.4 * k, h * 0.5), on(x, y, side, mid + 3.4 * k, 0)], turn ? "#8a4b3a" : "#5c3550");
+      disc(g, ...on(x, y, side, mid + 1.8 * k, h * 0.24), 0.9 * k, "#ffe07a");
+    };
+    const church = (dx, dy) => {
+      house([dx, dy, 44, 26, 30, 25, "plum", 0, 0, 0], 40);
+      const x = townX + (dx + 24) * k;
+      const y = H * 0.5 + (dy + 7) * k;
+      const w = 15 * k;
+      const h = 62 * k;
+      walls(x, y, w, w, h, WALLS[0], 61);
+      [-1, 1].forEach((side) => {
+        pane(x, y, side, w / 2 - 2.6 * k, h * 0.68, 5.2 * k, 8 * k, 1);
+        pane(x, y, side, w / 2 - 2 * k, h * 0.38, 4 * k, 7 * k, 1);
+        // A stone band under the belfry.
+        g.strokeStyle = side < 0 ? "#fff3d4" : "#b9a2c8";
+        g.lineWidth = 2 * k;
+        g.beginPath();
+        g.moveTo(...on(x, y, side, 0, h * 0.6));
+        g.lineTo(...on(x, y, side, w, h * 0.6));
+        g.stroke();
+      });
+      quad([on(x, y, -1, w / 2 - 3.4 * k, 0), on(x, y, -1, w / 2 - 3.4 * k, h * 0.2), on(x, y, -1, w / 2 + 3.4 * k, h * 0.2), on(x, y, -1, w / 2 + 3.4 * k, 0)], "#8a4b3a");
+      const tip = [x, y - h - w / 2 - 50 * k];
+      const o = w + 2.5 * k;
+      const low = [x, y - h + 2.5 * k];
+      face(g, [low, on(...low, -1, o, 0), tip], [0.16, -1], mix(ROOFS.plum, WHITE, 0.08), 71, 4.2 * k);
+      face(g, [low, on(...low, 1, o, 0), tip], [-0.16, -1], deep(ROOFS.plum, 0.74), 76, 4.2 * k);
+      disc(g, tip[0], tip[1] - 1 * k, 2.4 * k, "#ffe07a");
+    };
+    const bush = (dx, dy, r, i) => {
+      const x = townX + dx * k;
+      const y = H * 0.5 + dy * k;
+      block(g, x, y, r * k, r * 1.1 * k, tones([52, 134, 104]), i);
+      block(g, x + r * 0.15 * k, y - r * 1.1 * k, r * 0.62 * k, r * 0.8 * k, tones([72, 158, 110]), i + 3);
+    };
+    // Back to front. Wide screens get the whole village, phones its middle.
+    const row1 = [[-222, 38, 20, 26, 18, 16, "gold", 1, 1, 0], [-150, 33, 28, 20, 24, 18, "red", 0, 0, 1], [-86, 31, 22, 27, 28, 18, "teal", 2, 1, 0], [-30, 29, 26, 20, 27, 18, "gold", 1, 0, 0], [92, 30, 26, 22, 28, 19, "red", 1, 0, 1], [150, 33, 22, 27, 23, 17, "plum", 2, 1, 0], [212, 38, 27, 20, 20, 16, "teal", 0, 0, 0]];
+    const row2 = [[-184, 54, 25, 30, 22, 19, "plum", 0, 1, 0], [-116, 57, 32, 23, 24, 20, "red", 1, 0, 1], [-52, 58, 24, 30, 23, 19, "teal", 0, 1, 0], [108, 58, 31, 24, 23, 20, "teal", 0, 0, 0], [172, 55, 24, 31, 21, 19, "red", 1, 1, 1]];
+    const shown = (o) => wide || Math.abs(o[0] + 4) < 122;
+    g.save();
+    if (W > 1000) {
+      g.translate(townX, H * 0.5 + 62 * k);
+      g.scale(1.14, 1.14);
+      g.translate(-townX, -H * 0.5 - 62 * k);
+    }
+    // Window light falling on the green.
+    g.lineCap = "round";
+    for (let i = 0; i < (wide ? 70 : 34); i++) {
+      const x = townX + (rnd(i, 31) - 0.5) * (wide ? 440 : 210) * k;
+      const y = H * 0.5 + (50 + rnd(i, 32) * 22) * k;
+      const l = (4 + rnd(i, 33) * 8) * k;
+      g.strokeStyle = pick(["rgba(255,224,122,.75)", "rgba(255,201,77,.6)", "rgba(214,232,130,.7)"], i, 34);
+      g.lineWidth = 2.6 * k;
+      g.beginPath();
+      g.moveTo(x - l, y - l * 0.3);
+      g.lineTo(x + l, y + l * 0.3);
+      g.stroke();
+    }
+    row1.filter(shown).forEach(house);
+    [[-196, 47, 7], [-62, 42, 6], [66, 40, 7], [182, 43, 6]].filter(shown).forEach(([x, y, r], i) => bush(x, y, r, i));
+    church(20, 47);
+    row2.filter(shown).forEach((o, i) => house(o, i + 10));
+    [[-148, 62, 7], [-14, 63, 8], [66, 64, 7], [138, 63, 8], [212, 56, 7]].filter(shown).forEach(([x, y, r], i) => bush(x, y, r, i + 5));
+    g.restore();
+    // Cypresses: stacked blocks, narrowing like a flame.
+    const green = [[30, 92, 88], [22, 74, 76], [44, 116, 96]].map(tones);
+    const cypress = (x, y, h, w, seed) => {
+      const step = 9 * k;
+      const many = Math.round(h / step);
+      for (let j = 0; j < many; j++) {
+        const u = j / many;
+        const a = w * Math.pow(Math.sin(Math.PI * Math.min(1, 0.26 + u * 0.74)), 0.8) * (0.9 + rnd(j, seed) * 0.28) + 2 * k;
+        block(g, x + Math.sin(u * 5 + seed) * w * 0.16, y - j * step, a, step + 1, green[Math.floor(rnd(j, seed + 2) * 3)], j + seed, 3.6 * k);
+      }
+    };
+    (wide ? [[0.118, 224, 27, 3], [0.083, 150, 19, 6], [0.935, 176, 21, 9]] : [[0.13, 168, 23, 3], [0.25, 98, 14, 6]]).forEach(([f, h, w, s]) => cypress(W * f, H * 0.93, h * k, w * k, s));
+  });
+
+  /* The wheat: cubes that roll in the wind. */
+  const cells = [];
+  const first = H * 0.825;
+  // Enough rows that the last ones are cut off by the footer's edge.
+  for (let r = 0; r < Math.ceil((H - first + 104 * k) / B) + 1; r++) for (let q = -1; q < W / (A * 2) + 1; q++) cells.push({ x: q * A * 2 + (r % 2 ? A : 0), y: first + r * B, lift: 0, n: rnd(r * 31 + q, 5), look: Math.floor(rnd(r * 17 + q, 6) * LOOKS) });
+  let stale = 9;
   return (ctx, t, dt, m) => {
+    under(ctx);
+    // Paint moves slowly: fifteen new skies a second look the same as sixty.
+    stale += dt;
+    if (stale > 0.06) {
+      stale = 0;
+      over.clearRect(0, 0, W, skyH);
+      strokes(over, buckets, t, m);
+    }
+    ctx.drawImage(overCv.cv, 0, 0, W, skyH);
+    scene(ctx, -m.p * 14);
     for (const c of cells) {
-      const d = Math.hypot(c.x - m.x, (c.y - 30 * k - m.y) * 1.7);
-      const want = m.in && d < 165 ? (0.5 + 0.5 * Math.cos((d / 165) * Math.PI)) * 74 * k : 0;
-      c.lift += (want - c.lift) * Math.min(1, dt * (want > c.lift ? 9 : 2.6));
-      const w = Math.sin(c.x * 0.0085 + t * 0.55) + Math.sin(c.y * 0.021 - t * 0.42 + c.x * 0.0042) + 0.7 * Math.sin((c.x - c.y * 2) * 0.015 + t * 0.3);
-      const raw = (w + 2.7) / 5.4;
-      const h = (Math.round((raw ** 1.5 * 96 + c.n * 15) / 7) * 7 * k + c.lift) * c.far + 7;
-      const [top, left, right] = colors[clamp(Math.round((h / (150 * k)) * 63), 0, 63)];
-      const y = c.y - h;
-      const b = Math.min(H + 4, c.y + B * 2.2);
-      ctx.fillStyle = left;
-      ctx.beginPath();
-      ctx.moveTo(c.x - A, y);
-      ctx.lineTo(c.x, y + B);
-      ctx.lineTo(c.x, b + B);
-      ctx.lineTo(c.x - A, b);
-      ctx.fill();
-      ctx.fillStyle = right;
-      ctx.beginPath();
-      ctx.moveTo(c.x + A, y);
-      ctx.lineTo(c.x, y + B);
-      ctx.lineTo(c.x, b + B);
-      ctx.lineTo(c.x + A, b);
-      ctx.fill();
-      ctx.fillStyle = top;
-      ctx.beginPath();
-      ctx.moveTo(c.x, y - B);
-      ctx.lineTo(c.x + A, y);
-      ctx.lineTo(c.x, y + B);
-      ctx.lineTo(c.x - A, y);
-      ctx.fill();
+      const dx = c.x - m.x;
+      const dy = (c.y - 24 * k - m.y) * 1.7;
+      const d2 = m.in ? Math.hypot(dx, dy) : 999;
+      const want = d2 < 200 ? 0.5 + 0.5 * Math.cos((d2 / 200) * Math.PI) : 0;
+      c.lift += (want - c.lift) * Math.min(1, dt * (want > c.lift ? 8 : 2.4));
+      const w = Math.sin(c.x * 0.0085 + t * 0.7) + Math.sin(c.y * 0.026 - t * 0.5 + c.x * 0.0042) + 0.7 * Math.sin((c.x - c.y * 2) * 0.015 + t * 0.4);
+      const raw = clamp((w + 2.7) / 5.4, 0, 1);
+      const y = c.y - (raw * raw * (3 - 2 * raw) * 36 + c.n * 9 + c.lift * 44) * k;
+      if (y - B < H) put3(ctx, fieldCubes[clamp(Math.round((raw * 0.62 + c.n * 0.08 + c.lift * 0.5) * (FIELD - 1)), 0, FIELD - 1) * LOOKS + c.look], c.x, y);
     }
   };
 }
@@ -2818,11 +3213,12 @@ const FOOTERS = {
   mothersday: garden,
   fathersday: lake,
   africaday: afroCity,
-  artday: cubes,
+  artday: paintedNight,
   diwali: riverLamps,
 };
 
 export function start(canvas, season, { still }) {
+  if (season === "paint") return paintPage(canvas);
   const scene = FOOTERS[season];
   const ctx = canvas.getContext("2d");
   let W = 0;

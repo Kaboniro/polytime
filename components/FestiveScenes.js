@@ -10,9 +10,9 @@
 //   hang   attached to the header    back   fixed behind the content
 //   foot   on top of the footer: every scene has one, in festive-canvas/footers.js
 import { useEffect, useState } from "react";
-import { isPreview, useCards, useSeason } from "./Festive";
+import { isPreview, useCards, useMotion, useSeason } from "./Festive";
 import { Motif } from "./FestiveMotifs";
-import FestiveFooter from "./festive-canvas/FestiveFooter";
+import FestiveFooter, { PaintedPage } from "./festive-canvas/FestiveFooter";
 
 
 const INK = "#1b2430";
@@ -567,7 +567,22 @@ const LightSides = () => (
   </div>
 );
 
-/* ---------- World Art Day: one big brush stroke, and a cube stack ---------- */
+/* ---------- World Art Day: a stroke of paint, and a page to paint on ---------- */
+
+// One loaded brush, bristle by bristle: gold and coral along the top, deep blue
+// through the middle (the text sits on it), teal underneath.
+const BRISTLES = range(17).map((i) => {
+  const mid = i > 2 && i < 14;
+  const y = 9 + i * 4.7;
+  const from = 16 + rnd(i, 1) * 34 + Math.abs(i - 8) * 2;
+  const to = 700 + rnd(i, 2) * 50 - Math.abs(i - 8) * 5;
+  return {
+    d: `M${from.toFixed()} ${(y + 3).toFixed(1)} C230 ${(y - 7 + rnd(i, 3) * 3).toFixed(1)} 450 ${(y + 7 - rnd(i, 4) * 3).toFixed(1)} ${to.toFixed()} ${(y - 3).toFixed(1)}`,
+    color: mid ? ["#1d3b87", "#22459a", "#1a3579"][i % 3] : i < 3 ? ["#f9cb55", "#f2a93b", "#ef7f6b"][i] : ["#2f6fc0", "#3aa79c", "#7fd3c6"][i - 14],
+    width: mid ? 8.5 : 5 + rnd(i, 5) * 2,
+    late: rnd(i, 6) * 0.18,
+  };
+});
 
 function BrushStroke() {
   const [open, close] = useGreeting();
@@ -576,19 +591,21 @@ function BrushStroke() {
     <div className="mx-auto w-full max-w-[1360px] px-4 pt-6 sm:px-8">
       <div className="relative h-[92px] max-w-[760px]">
         <svg aria-hidden="true" className="absolute inset-0 h-full w-full" viewBox="0 0 760 92" preserveAspectRatio="none" fill="none" strokeLinecap="round">
-          <path className="pt-paint" pathLength="1" d="M44 50 C200 36 420 58 690 42" stroke="#0f8f82" strokeWidth="68" />
-          <path className="pt-paint" pathLength="1" d="M30 24 C240 12 460 30 724 18 M36 78 C260 68 420 88 708 70" stroke="#0f8f82" strokeWidth="9" />
-          <path className="pt-paint max-sm:hidden" pathLength="1" d="M60 30 C260 20 460 38 680 26 M90 70 C300 62 440 76 640 64" stroke="#4fc9b8" strokeWidth="3" />
+          {BRISTLES.map((b, i) => <path key={i} className="pt-paint" pathLength="1" d={b.d} stroke={b.color} strokeWidth={b.width} style={{ animationDelay: `${b.late.toFixed(2)}s` }} />)}
+          <g fill="#f2a93b"><circle cx="742" cy="78" r="4" /><circle cx="754" cy="66" r="2.2" /><circle cx="10" cy="20" r="3" fill="#ef7f6b" /><circle cx="6" cy="72" r="2.2" fill="#3aa79c" /></g>
         </svg>
-        <p className="relative flex h-full flex-col justify-center pl-8 pr-24 text-[13px] leading-tight text-white sm:text-[14px]">
-          <span className="text-[18px] font-semibold sm:text-[24px]">Happy World Art Day!</span>Go make something, even if it&apos;s a default cube.
+        <p className="relative flex h-full flex-col justify-center pl-9 pr-16 text-[13px] leading-tight text-white sm:pl-12 sm:text-[14px]">
+          <span className="text-[18px] font-semibold text-[#ffe692] sm:text-[24px]">Happy World Art Day!</span>
+          <span>Go make something, even if it&apos;s a default cube.<span className="hidden [@media(hover:hover)_and_(pointer:fine)]:sm:inline motion-reduce:!hidden"> This page is wet paint: move your mouse.</span></span>
         </p>
-        <span aria-hidden="true" className="absolute -right-2 -top-3 rotate-[38deg] max-sm:hidden"><Motif m={c("brush", "#0f8f82")} size={104} /></span>
-        <button type="button" aria-label="Hide greeting" onClick={close} className="absolute right-12 top-1/2 -translate-y-1/2 px-2 text-white/80 hover:text-white sm:right-28">×</button>
+        <span aria-hidden="true" className="pt-brush absolute -top-3 right-0 max-sm:hidden lg:-right-6"><span className="block rotate-[38deg]"><Motif m={c("brush", "#22459a")} size={104} /></span></span>
+        <button type="button" aria-label="Hide greeting" onClick={close} className="absolute right-8 top-1/2 -translate-y-1/2 px-2 text-white/80 hover:text-white sm:right-24">×</button>
       </div>
     </div>
   );
 }
+
+const Painted = () => useMotion() && <PaintedPage />;
 
 /* ---------- Diwali: a rangoli ringed with lamps ---------- */
 
@@ -625,7 +642,7 @@ const SCENES = {
   mothersday: { under: GreetingCard },
   fathersday: { top: Workshop },
   africaday: { top: () => <Bar className="min-h-11" style={{ backgroundColor: "#21164a" }} hi="Happy Africa Day!" text="Building the future, one render at a time." />, back: LightSides },
-  artday: { under: BrushStroke },
+  artday: { under: BrushStroke, back: Painted },
   diwali: { top: LampRow },
 };
 
