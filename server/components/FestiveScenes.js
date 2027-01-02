@@ -563,20 +563,96 @@ const Blooms = () => (
   </div>
 );
 
-/* ---------- Mother's Day: a greeting card on the page ---------- */
+/* ---------- Mother's Day: a flowered greeting card on the page ---------- */
+
+const PETAL = "M0 0C-25 -10 -31 -43 -10 -50Q0 -44 10 -50C31 -43 25 -10 0 0Z";
+const CARD_HUES = { pink: ["#ffd3e0", "#f08bb0", "#c9406f"], coral: ["#ffe0cf", "#f8a888", "#dc6547"], blush: ["#fff6f2", "#fbd5d8", "#eb93a4"], lilac: ["#ebe2ff", "#bda6ee", "#8565cd"] };
+
+// Each flower is drawn once, 100 across, and placed with <use>.
+const CardFlowers = () => (
+  <svg aria-hidden="true" width="0" height="0" className="absolute">
+    <defs>
+      {Object.entries(CARD_HUES).map(([n, [a, b, d]]) => (
+        <radialGradient key={n} id={`pt-g-${n}`} gradientUnits="userSpaceOnUse" cx="0" cy="0" r="52"><stop offset=".12" stopColor={d} /><stop offset=".55" stopColor={b} /><stop offset="1" stopColor={a} /></radialGradient>
+      ))}
+      {Object.entries(CARD_HUES).map(([n, [, , d]]) => (
+        <g key={n}>
+          <g id={`pt-peony-${n}`}>
+            {[[9, 1, 0], [8, 0.78, 20], [7, 0.57, 8], [5, 0.37, 30]].map(([count, s, r]) => range(count).map((i) => <path key={`${s}${i}`} d={PETAL} fill={`url(#pt-g-${n})`} transform={`rotate(${(i * 360) / count + r}) scale(${s})`} />))}
+            <circle r="6.5" fill={d} />{range(7).map((i) => <circle key={i} cx={(Math.cos(i * 0.9) * 5.4).toFixed(1)} cy={(Math.sin(i * 0.9) * 5.4).toFixed(1)} r="2" fill="#ffdf86" />)}
+          </g>
+          <g id={`pt-rose-${n}`}>
+            {range(6).map((i) => <path key={i} d={PETAL} fill={`url(#pt-g-${n})`} transform={`rotate(${i * 60 + 12})`} />)}
+            {[[33, 3, -2], [27, -3, 1], [21, 2, 3], [15, -1, -2], [9, 1, 0]].map(([r, x, y]) => <circle key={r} cx={x} cy={y} r={r} fill={`url(#pt-g-${n})`} stroke={d} strokeOpacity=".3" strokeWidth="1.2" />)}
+          </g>
+        </g>
+      ))}
+      <g id="pt-daisy">
+        {range(14).map((i) => <ellipse key={i} cy="-32" rx="6.6" ry="18" fill={i % 2 ? "#ffffff" : "#f4eef4"} transform={`rotate(${(i * 360) / 14})`} />)}
+        <circle r="14" fill="#e39a1f" /><circle r="12" cx="-1" cy="-1.5" fill="#f9c846" />
+      </g>
+      <g id="pt-sprig">
+        <path d="M0 0C6 -34 4 -70 -4 -112" fill="none" stroke="#5d9a78" strokeWidth="2.6" strokeLinecap="round" />
+        {range(6).map((i) => [-1, 1].map((d) => <ellipse key={`${i}${d}`} cx={d * (14 - i)} cy={-16 - i * 17} rx={12.5 - i} ry={8.5 - i * 0.6} fill={d > 0 ? "#a9d3bb" : "#7db894"} transform={`rotate(${d * -24} 0 ${-16 - i * 17})`} />))}
+        <ellipse cx="-5" cy="-116" rx="4.5" ry="8" fill="#a9d3bb" />
+      </g>
+      <g id="pt-leaf">
+        <path d="M0 0C-26 -24 -24 -66 0 -96C24 -66 26 -24 0 0Z" fill="#4f9f6f" /><path d="M0 0C26 -24 24 -66 0 -96Z" fill="#74ba86" /><path d="M0 0V-88" stroke="#3c8159" strokeWidth="1.6" />
+      </g>
+      <g id="pt-berry">
+        <path d="M0 0C2 -30 0 -60 -4 -84M1 -34C10 -46 16 -54 18 -68M0 -44C-10 -52 -18 -58 -22 -70" fill="none" stroke="#8a6a5c" strokeWidth="2" strokeLinecap="round" />
+        {[[-4, -88], [18, -72], [-22, -74], [9, -52], [-10, -56]].map(([x, y]) => <g key={y}><circle cx={x} cy={y} r="6" fill="#e0567f" /><circle cx={x - 1.8} cy={y - 2} r="1.8" fill="#ffc9d8" /></g>)}
+      </g>
+    </defs>
+  </svg>
+);
+
+// A corner of the card, full of flowers: 360 x 250, growing from the bottom left.
+function CardCorner({ hues: [a, b, d], className }) {
+  const at = (id, x, y, s, r = 0) => <use key={`${id}${x}`} href={`#pt-${id}`} transform={`translate(${x} ${y}) rotate(${r}) scale(${s})`} />;
+  return (
+    <svg aria-hidden="true" viewBox="0 0 360 250" className={`pointer-events-none absolute bottom-0 overflow-visible ${className}`}>
+      {at("sprig", 78, 120, 1, -8)}{at("sprig", 126, 130, 0.95, 24)}{at("sprig", 232, 206, 1, 66)}{at("sprig", 24, 120, 0.8, -4)}
+      {at("berry", 102, 112, 0.95, 8)}{at("berry", 200, 170, 0.9, 50)}
+      {at("leaf", 150, 140, 0.8, 38)}{at("leaf", 206, 200, 0.85, 84)}{at("leaf", 44, 110, 0.75, -26)}{at("leaf", 176, 160, 0.72, 62)}
+      {at(`rose-${d}`, 146, 126, 0.64)}{at("daisy", 92, 88, 0.56, 9)}{at(`peony-${b}`, 200, 212, 0.98, 14)}{at("daisy", 196, 142, 0.52)}
+      {at(`peony-${a}`, 66, 168, 1.34)}{at(`rose-${b}`, 20, 92, 0.6, 30)}{at(`rose-${a}`, 142, 200, 0.72, 40)}{at("daisy", 266, 232, 0.6, 20)}{at(`rose-${d}`, 20, 240, 0.7)}{at("daisy", 118, 244, 0.58, 5)}
+    </svg>
+  );
+}
+
+// Taped to the card: one of the drawings she kept.
+const KeptDrawing = ({ className }) => (
+  <svg aria-hidden="true" viewBox="0 0 128 112" className={`pointer-events-none absolute ${className}`}>
+    <rect x="10" y="14" width="110" height="92" fill="#a32a59" opacity=".13" /><rect x="7" y="10" width="110" height="92" fill="#fffdf6" />
+    <g fill="none" strokeLinecap="round" strokeLinejoin="round" strokeWidth="4">
+      <path d="M18 88Q62 82 106 89" stroke="#4fae6a" strokeWidth="5" /><path d="M26 58L46 38L67 57" stroke="#e8486f" /><path d="M31 57V85H62V56" stroke="#4a7fd0" /><path d="M42 85V70H51V85" stroke="#8a5a34" />
+      <path d="M84 86V62M84 76L93 69" stroke="#4fae6a" /><path d="M92 28L98 17M101 36L112 34M82 27L77 18" stroke="#f9b53c" strokeWidth="3" />
+    </g>
+    <circle cx="91" cy="35" r="7.5" fill="#f9c846" />{range(6).map((i) => <circle key={i} cx={84 + Math.round(Math.cos(i * 1.047) * 7)} cy={56 + Math.round(Math.sin(i * 1.047) * 7)} r="4.6" fill="#a77be0" />)}<circle cx="84" cy="56" r="4.4" fill="#f9c846" />
+    <path d="M46 33C40 27 36 23 40 19Q44 17 46 22Q49 17 53 19C56 23 52 28 46 33Z" fill="#e8486f" />
+    <path d="M44 3H82V17H44Z" fill="#f9dc8c" opacity=".85" />
+  </svg>
+);
+
+// Round scallops all the way along the edge.
+const SCALLOP = "linear-gradient(#000 0 0) center/calc(100% - 20px) calc(100% - 20px) no-repeat, radial-gradient(farthest-side, #000 97%, #0000) 0 0/20px 20px round";
 
 function GreetingCard() {
   const [open, close] = useGreeting();
   if (!open) return null;
   return (
     <div className="mx-auto w-full max-w-[1360px] px-4 pt-8 sm:px-8">
-      <div className="relative flex items-center gap-5 overflow-hidden rounded-3xl border-2 border-dashed border-[#eb9db8] bg-[#ffeaf1] px-5 py-5 text-ink sm:gap-8 sm:px-10">
-        <span aria-hidden="true" className="pt-sway origin-bottom shrink-0"><span className="sm:hidden"><Motif m="bouquet" size={84} /></span><span className="hidden sm:block"><Motif m="bouquet" size={140} /></span></span>
-        <p className="text-[14px]"><span className="mb-1 block text-[22px] font-semibold text-[#a32a59] sm:text-[32px]">Happy Mother&apos;s Day!</span>To the mums who kept every drawing.</p>
-        <div aria-hidden="true" className="absolute bottom-0 right-16 hidden items-end gap-1 lg:flex">
-          {[["tulip", 96], [c("daisy", "#a79bf0"), 120], [c("tulip", "#f5a06b"), 84], ["daisy", 132], [c("tulip", "#a79bf0"), 104], [c("daisy", "#f5a06b"), 88]].map(([m, s], i) => <Motif key={i} m={m} size={s} />)}
-        </div>
-        <button type="button" aria-label="Hide greeting" onClick={close} className="absolute right-3 top-2 px-2 text-ink/60 hover:text-ink">×</button>
+      <CardFlowers />
+      <div className="relative flex h-[250px] justify-center text-center text-ink sm:h-[220px] sm:items-center">
+        <div aria-hidden="true" className="absolute inset-0" style={{ background: "linear-gradient(100deg, #ffd3e1, #fff1ea 45%, #ffdcd6)", mask: SCALLOP, WebkitMask: SCALLOP }} />
+        <div aria-hidden="true" className="absolute inset-[15px] rounded-xl border border-[#e99ab5]" />
+        <CardCorner hues={["pink", "coral", "lilac"]} className="left-0 w-[200px] sm:w-[270px] lg:w-[316px]" />
+        <CardCorner hues={["coral", "pink", "blush"]} className="right-0 w-[200px] -scale-x-100 max-sm:hidden sm:w-[270px] lg:w-[316px]" />
+        <KeptDrawing className="bottom-6 right-6 w-[108px] rotate-6 sm:hidden" />
+        <KeptDrawing className="right-[22%] top-7 hidden w-[124px] rotate-6 xl:block" />
+        <p className="relative px-8 pt-9 text-[14px] sm:max-w-[420px] sm:px-0 sm:pt-0 sm:text-[15px]"><span className="mb-1.5 block text-[25px] font-semibold leading-tight text-[#a32a59] sm:text-[30px] lg:text-[36px] lg:whitespace-nowrap">Happy Mother&apos;s Day!</span>To the mums who kept every drawing.</p>
+        <button type="button" aria-label="Hide greeting" onClick={close} className="absolute right-5 top-5 rounded-md px-2 text-ink/60 hover:text-ink">×</button>
       </div>
     </div>
   );
