@@ -86,14 +86,59 @@ function Wide({ h, children, align = "xMidYMax" }) {
 // A motif standing at (x, ground) in a Wide drawing, `s` tall.
 const Stand = ({ m, x, y, s }) => <Motif m={m} size={s} x={x - s / 2} y={y - s} />;
 
-/* ---------- Valentine's: a love letter in the corner ---------- */
+/* ---------- Valentine's: Cupid's arrow under the header, a letter in the corner ---------- */
 
+// Flies in along a looping trail, once, and lands in a heart on the right.
+const CupidArrow = () => (
+  <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 h-9 overflow-hidden">
+    <div className="pt-trail absolute inset-y-0 left-0 right-[calc(4%+74px)] overflow-hidden">
+      <svg className="pt-trail-in h-full w-full" viewBox="0 0 1000 36" preserveAspectRatio="none">
+        <path d="M0 10 C90 32 190 30 270 16 S430 4 520 17 S700 32 790 20 S930 16 1000 18" fill="none" stroke="#ef8fab" strokeWidth="2" strokeDasharray="2 8" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+      </svg>
+    </div>
+    <span className="pt-struck absolute right-[4%] top-0"><Motif m={c("heart", "#d92f5b")} size={34} /></span>
+    <svg className="pt-arrow absolute right-[calc(4%+14px)] top-[9px]" width="70" height="18" viewBox="0 0 70 18">
+      <path d="M8 9 H62" stroke="#8c4a5c" strokeWidth="2.4" />
+      <path d="M70 9 L59 3.5 L62 9 L59 14.5Z" fill="#8c4a5c" />
+      <path d="M0 1 H10 L18 9 H8Z" fill="#f7a1bd" /><path d="M0 17 H10 L18 9 H8Z" fill="#ef5b7b" />
+    </svg>
+  </div>
+);
+
+// The letter opens by itself once a visit, then folds into a small sealed
+// envelope, out of the way of the page. Clicking the envelope opens it again.
 function LoveLetter() {
-  const [open, close] = useGreeting();
-  if (!open) return null;
+  const [shown, hide] = useGreeting();
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    if (!shown) return;
+    if (!isPreview() && sessionStorage.getItem("pt-letter") === "read") return;
+    const a = setTimeout(() => {
+      setOpen(true);
+      sessionStorage.setItem("pt-letter", "read");
+    }, 500);
+    const b = setTimeout(() => setOpen(false), 8000);
+    return () => {
+      clearTimeout(a);
+      clearTimeout(b);
+    };
+  }, [shown]);
+  // Sits above the footer once that is on screen, clear of its links.
+  const [lift, setLift] = useState(0);
+  useEffect(() => {
+    const footer = document.querySelector("footer");
+    if (!shown || !footer) return;
+    const io = new IntersectionObserver(([e]) => setLift(e.isIntersecting ? footer.offsetHeight : 0), { threshold: 0.3 });
+    io.observe(footer);
+    return () => io.disconnect();
+  }, [shown]);
+  if (!shown) return null;
   return (
-    <div className="fixed bottom-4 right-4 z-30 w-[230px] origin-bottom-right max-sm:scale-[0.8]">
-      <div aria-hidden="true" className="pt-festive-sky pointer-events-none absolute inset-x-0 bottom-32 h-0">
+    <div
+      className={`pt-mail pointer-events-none fixed bottom-4 right-4 z-30 w-[230px] origin-bottom-right ${open ? "max-sm:scale-[0.8]" : "scale-[0.4]"}`}
+      style={{ translate: `0 ${-lift}px` }}
+    >
+      <div aria-hidden="true" className="pt-festive-sky absolute inset-x-0 bottom-32 h-0">
         {range(9).map((i) => (
           <span
             key={i}
@@ -104,19 +149,29 @@ function LoveLetter() {
           </span>
         ))}
       </div>
-      <svg aria-hidden="true" viewBox="0 0 230 70" className="absolute bottom-[88px] w-full"><path d="M4 70 L115 4 L226 70Z" fill="#e5799b" /></svg>
-      <div className="relative overflow-hidden">
-      <div className="pt-letter relative mx-4 rounded-lg border border-[#f3c3d3] bg-white px-4 pb-20 pt-4 text-center text-[13px] text-ink">
-        <span className="mb-1 block text-[17px] font-semibold text-[#b3244d]">Happy Valentine&apos;s!</span>
-        Made with love, rendered with patience.
-        <button type="button" aria-label="Hide greeting" onClick={close} className="absolute right-1 top-0 px-2 py-1 text-ink/50 hover:text-ink">×</button>
-      </div>
-      <svg aria-hidden="true" viewBox="0 0 230 92" className="relative -mt-[72px] block w-full">
-        <path d="M4 2 L115 62 L226 2 V82 A8 8 0 0 1 218 90 H12 A8 8 0 0 1 4 82Z" fill="#f9b6cc" />
-        <path d="M6 88 L92 50 M224 88 L138 50" stroke="#e5799b" strokeWidth="2" />
-        <Motif m={c("heart", "#d92f5b")} size={34} x={98} y={42} />
+      <svg aria-hidden="true" viewBox="0 0 230 70" className="pt-flap-fold absolute bottom-[88px] w-full origin-bottom" style={{ transform: open ? "none" : "scaleY(-1)", zIndex: open ? 0 : 2 }}>
+        <path d="M4 70 L115 4 L226 70Z" fill={open ? "#e5799b" : "#f58fb0"} />
       </svg>
+      <div className="relative z-[1] overflow-hidden">
+        <div className={`pt-mail relative mx-4 rounded-lg border border-[#f3c3d3] bg-white px-4 pb-20 pt-4 text-center text-[13px] text-ink ${open ? "pointer-events-auto" : "translate-y-full"}`} inert={!open}>
+          <span className="mb-1 block text-[17px] font-semibold text-[#b3244d]">Happy Valentine&apos;s!</span>
+          Made with love, rendered with patience.
+          <button type="button" aria-label="Hide greeting" onClick={hide} className="absolute right-1 top-0 px-2 py-1 text-ink/50 hover:text-ink">×</button>
+        </div>
+        <svg aria-hidden="true" viewBox="0 0 230 92" className="relative -mt-[72px] block w-full">
+          <path d="M4 2 L115 62 L226 2 V82 A8 8 0 0 1 218 90 H12 A8 8 0 0 1 4 82Z" fill="#f9b6cc" />
+          <path d="M6 88 L92 50 M224 88 L138 50" stroke="#e5799b" strokeWidth="2" />
+        </svg>
       </div>
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-label={open ? "Fold the love letter away" : "Open the love letter"}
+        onClick={() => setOpen(!open)}
+        className="pointer-events-auto absolute inset-x-0 bottom-0 z-[3] flex h-[92px] items-end justify-center pb-4"
+      >
+        <Motif m={c("heart", "#d92f5b")} size={36} />
+      </button>
     </div>
   );
 }
@@ -555,7 +610,7 @@ const LampRow = () => (
 /* ---------- Which scene fills which slots ---------- */
 
 const SCENES = {
-  valentines: { under: LoveLetter },
+  valentines: { under: () => <div className="relative"><CupidArrow /><LoveLetter /></div> },
   eidfitr: { top: EidNight },
   eidadha: { top: () => <Bar left className="min-h-11" style={{ backgroundColor: "#0c4a44" }} hi="Eid al-Adha Mubarak!" text="Wishing you and your family a blessed celebration." /> },
   easter: { top: EggHunt },
