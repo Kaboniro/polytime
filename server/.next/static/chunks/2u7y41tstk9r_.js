@@ -1,0 +1,1 @@
+(globalThis.TURBOPACK||(globalThis.TURBOPACK=[])).push(["object"==typeof document?document.currentScript:void 0,45788,e=>{"use strict";var t=e.i(44605),s=e.i(98882);(0,t.serve)(s.start),e.s([])},44605,e=>{"use strict";e.s(["serve",0,function(e){let t=new Map;self.onmessage=({data:[s,o,...r]})=>{"start"===o?t.set(s,e(...r)):t.get(s)[o](...r),"stop"===o&&t.delete(s)}}])}]);
