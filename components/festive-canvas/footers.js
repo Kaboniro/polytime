@@ -1,14 +1,13 @@
-"use client";
-
 // The scene standing on the footer for each occasion other than Christmas and
 // New Year (those have the snow drift in Festive.js). Each is painted on one
 // canvas in layers, from pale and hazy at the back to the footer's own ink at
 // the front, so the scene grows out of the footer. They move gently and react
 // to the mouse: the distance shifts, grass parts, hearts scatter, water ripples.
 //
-// Loaded only when an occasion is on (see FestiveScenes.js). Nothing runs while
-// the scene is off screen, and visitors who prefer reduced motion get a still.
-import { useEffect, useRef } from "react";
+// Runs in a worker (footers.worker.js), so there is no `window` or `document`
+// here; FestiveCanvas.js sends the size, the mouse and whether it is on screen.
+// Loaded only when an occasion is on. Nothing runs while the scene is off
+// screen, and visitors who prefer reduced motion get a still.
 
 const INK = "#1b2430"; // --color-ink, the footer's background
 const PAD = 60; // extra drawn past each side, for layers that shift
@@ -22,14 +21,15 @@ const rnd = (i, salt = 0) => {
 };
 const pick = (arr, i, salt) => arr[Math.floor(rnd(i, salt) * arr.length)];
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-const dprNow = () => Math.min(2, window.devicePixelRatio || 1);
+let dpr = 1; // set by start(); at most 2
+const dprNow = () => dpr;
 
 // Draw once to an offscreen canvas; returns it with its CSS size.
 function sprite(w, h, draw) {
   const d = dprNow();
-  const cv = document.createElement("canvas");
-  cv.width = Math.max(1, Math.round(w * d));
-  cv.height = Math.max(1, Math.round(h * d));
+  const cw = Math.max(1, Math.round(w * d));
+  const ch = Math.max(1, Math.round(h * d));
+  const cv = typeof document === "undefined" ? new OffscreenCanvas(cw, ch) : Object.assign(document.createElement("canvas"), { width: cw, height: ch });
   const g = cv.getContext("2d");
   g.scale(d, d);
   draw(g);
@@ -2606,99 +2606,81 @@ const FOOTERS = {
   diwali: riverLamps,
 };
 
-export default function FestiveFooter({ season }) {
-  const ref = useRef(null);
-  useEffect(() => {
-    const canvas = ref.current;
-    const scene = FOOTERS[season];
-    if (!canvas || !scene) return;
-    const ctx = canvas.getContext("2d");
-    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    let W = 0;
-    let H = 0;
-    let frame = null;
-    let raf = 0;
-    let seen = false;
-    let last = 0;
-    let painted = false; // did the previous frame draw?
-    let then = 0; // when it last drew
-    let lag = 16; // how long a drawn frame holds up the page
-    let time = 20; // start mid-motion, so nothing begins bunched up
-    const mouse = { x: -999, y: -999, in: false, p: 0, want: 0, v: 0 };
+export function start(canvas, season, { still }) {
+  const scene = FOOTERS[season];
+  const ctx = canvas.getContext("2d");
+  let W = 0;
+  let H = 0;
+  let frame = null;
+  let raf = 0;
+  let seen = false;
+  let last = 0;
+  let painted = false; // did the previous frame draw?
+  let then = 0; // when it last drew
+  let lag = 16; // how long a drawn frame takes
+  let time = 20; // start mid-motion, so nothing begins bunched up
+  const mouse = { x: -999, y: -999, in: false, p: 0, want: 0, v: 0 };
 
-    const paint = (dt) => {
-      ctx.setTransform(dprNow(), 0, 0, dprNow(), 0, 0);
-      ctx.clearRect(0, 0, W, H);
-      frame(ctx, time, dt, mouse);
-    };
-    const tick = (now) => {
-      if (painted) lag += (Math.min(200, now - last) - lag) * 0.15;
-      last = now;
-      raf = seen ? requestAnimationFrame(tick) : 0;
-      // On a slow machine, draw less often and leave the page free to scroll.
-      painted = lag < 24 || now - then > lag * 2;
-      if (!painted) return;
-      const gone = Math.min(0.15, (now - then) / 1000);
-      then = now;
-      const dt = Math.min(0.05, gone);
-      time += gone;
-      mouse.p += (mouse.want - mouse.p) * Math.min(1, dt * 3);
-      paint(dt);
-      mouse.v *= 0.8;
-    };
-    // Built the first time it comes into view, and again if the width changes.
-    const build = () => {
-      if (!seen || (frame && W === canvas.clientWidth && H === canvas.clientHeight)) return;
-      W = canvas.clientWidth;
-      H = canvas.clientHeight;
-      if (!W || !H) return;
-      canvas.width = Math.round(W * dprNow());
-      canvas.height = Math.round(H * dprNow());
-      frame = scene(W, H, H / 300, still);
-      if (still) paint(0.016);
-    };
-    const io = new IntersectionObserver(([e]) => {
-      seen = e.isIntersecting;
+  const paint = (dt) => {
+    if (!frame) return;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+    frame(ctx, time, dt, mouse);
+  };
+  const tick = (now) => {
+    if (painted) lag += (Math.min(200, now - last) - lag) * 0.15;
+    last = now;
+    raf = seen ? requestAnimationFrame(tick) : 0;
+    // On a slow machine, draw less often and leave it room for the page.
+    painted = lag < 24 || now - then > lag * 2;
+    if (!painted) return;
+    const gone = Math.min(0.15, (now - then) / 1000);
+    then = now;
+    const dt = Math.min(0.05, gone);
+    time += gone;
+    mouse.p += (mouse.want - mouse.p) * Math.min(1, dt * 3);
+    paint(dt);
+    mouse.v *= 0.8;
+  };
+  // Painted straight away, so it is ready before it scrolls into view.
+  const build = () => {
+    canvas.width = Math.round(W * dpr);
+    canvas.height = Math.round(H * dpr);
+    frame = scene(W, H, H / 300, still);
+    paint(0.016);
+  };
+  // If the browser drops the canvas (low memory, graphics reset), draw it again.
+  canvas.addEventListener("contextrestored", build);
+  return {
+    size(w, h, d) {
+      const next = Math.min(2, d);
+      if (w === W && h === H && next === dpr && frame) return;
+      W = w;
+      H = h;
+      dpr = next;
       build();
-      if (seen && !still && frame && !raf) {
-        last = then = performance.now();
-        painted = false;
-        raf = requestAnimationFrame(tick);
-      }
-    });
-    io.observe(canvas);
-    // If the browser drops the canvas (low memory, graphics reset), draw it again.
-    const onRestored = () => {
-      frame = null;
-      build();
-    };
-    canvas.addEventListener("contextrestored", onRestored);
-    const ro = new ResizeObserver(build);
-    ro.observe(canvas);
-    const onMove = (e) => {
-      const r = canvas.getBoundingClientRect();
-      const x = e.clientX - r.left;
+    },
+    show(on) {
+      seen = on;
+      if (!on || still || raf) return;
+      last = then = performance.now();
+      painted = false;
+      raf = requestAnimationFrame(tick);
+    },
+    move(x, y, real) {
       mouse.v = mouse.x < -900 ? 0 : x - mouse.x;
       mouse.x = x;
-      mouse.y = e.clientY - r.top;
-      mouse.in = mouse.y > 0 && mouse.y < H + 20;
-      if (e.pointerType === "mouse") mouse.want = (x / W) * 2 - 1;
-    };
-    const onLeave = () => { mouse.in = false; };
-    if (!still) {
-      window.addEventListener("pointermove", onMove, { passive: true });
-      document.documentElement.addEventListener("pointerleave", onLeave);
-      window.addEventListener("pointercancel", onLeave);
-    }
-    return () => {
+      mouse.y = y;
+      mouse.in = y > 0 && y < H + 20;
+      if (real) mouse.want = (x / W) * 2 - 1;
+    },
+    leave() {
+      mouse.in = false;
+    },
+    stop() {
       cancelAnimationFrame(raf);
-      io.disconnect();
-      ro.disconnect();
-      canvas.removeEventListener("contextrestored", onRestored);
-      window.removeEventListener("pointermove", onMove);
-      document.documentElement.removeEventListener("pointerleave", onLeave);
-      window.removeEventListener("pointercancel", onLeave);
-    };
-  }, [season]);
-  return <canvas ref={ref} aria-hidden="true" className="pointer-events-none block h-[210px] w-full sm:h-[300px]" />;
+      raf = 0;
+      seen = false;
+    },
+  };
 }

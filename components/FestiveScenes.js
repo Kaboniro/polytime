@@ -8,14 +8,12 @@
 // A scene fills any of these slots (placed in app/(site)/layout.js):
 //   top    above the header          under  in the page, just below the header
 //   hang   attached to the header    back   fixed behind the content
-//   foot   on top of the footer: every scene has one, in FestiveFooters.js
-import dynamic from "next/dynamic";
+//   foot   on top of the footer: every scene has one, in festive-canvas/footers.js
 import { useEffect, useState } from "react";
 import { isPreview, useCards, useSeason } from "./Festive";
 import { Motif } from "./FestiveMotifs";
+import FestiveFooter from "./festive-canvas/FestiveFooter";
 
-// Only fetched while an occasion is on.
-const FestiveFooter = dynamic(() => import("./FestiveFooters"), { ssr: false });
 
 const INK = "#1b2430";
 const K_RED = "#c8202f";
