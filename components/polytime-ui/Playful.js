@@ -36,7 +36,7 @@ export function HexClockLogo({ size = 36, label }) {
       <circle cx={20} cy={20} r={8} fill={LOGO_FACE} stroke={LOGO_INK} strokeWidth={1.5} />
       <line x1={20} y1={20} x2={20} y2={15} stroke={LOGO_INK} strokeWidth={1.8} strokeLinecap="round" />
       <line
-        className="origin-[20px_20px] animate-[pt-spin_12s_linear_infinite] motion-reduce:animate-none"
+        className="origin-[20px_20px] animate-[pt-spin_12s_steps(120)_infinite] motion-reduce:animate-none"
         style={{ transformBox: "view-box" }}
         x1={20}
         y1={20}
