@@ -96,6 +96,15 @@ function layer(W, H, draw) {
   });
   return (ctx, dx = 0, dy = 0) => ctx.drawImage(s.cv, -PAD + clamp(dx, -PAD, PAD), dy, s.w, s.h);
 }
+// The same, for a layer with nothing above y0: the empty part is never redrawn.
+function strip(W, H, y0, draw) {
+  const top = Math.max(0, Math.floor(y0));
+  const s = sprite(W + PAD * 2, H - top, (g) => {
+    g.translate(PAD, -top);
+    draw(g);
+  });
+  return (ctx, dx = 0) => ctx.drawImage(s.cv, -PAD + clamp(dx, -PAD, PAD), top, s.w, s.h);
+}
 function sky(g, W, H, stops) {
   const gr = g.createLinearGradient(0, 0, 0, H);
   stops.forEach(([o, c]) => gr.addColorStop(o, c));
@@ -461,11 +470,92 @@ function kenyaFlag(ctx, x, y, w, t, tone = 1) {
    the height (1 at 300px). mouse: x, y in the scene, `in` when over it, `p` the
    smoothed sideways position from -1 to 1, v its speed. */
 
-// Valentine's: a drift of hearts that tumble in and scatter under the mouse.
+// A faceted heart, as a 3D artist would block it out: rings of points from the
+// rim to the crown, front and back. It turns, catches the light, and shows its
+// wireframe when the mouse is near.
+function polyHeart() {
+  const N = 18;
+  const rings = [[1, 0], [0.82, 0.34], [0.48, 0.56]];
+  const pts = [];
+  const ring = (s, z, turn) => {
+    const from = pts.length;
+    for (let i = 0; i < N; i++) {
+      const a = ((i + turn) / N) * TAU;
+      const x = 16 * Math.sin(a) ** 3;
+      const y = -(13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a));
+      pts.push([(x * s) / 16, ((y - 1) * s + 1) / 16, z]);
+    }
+    return from;
+  };
+  const faces = [];
+  const rim = ring(1, 0, 0);
+  for (const side of [1, -1]) {
+    let outer = rim;
+    for (const [s, z] of rings.slice(1)) {
+      const inner = ring(s, z * side, 0);
+      for (let i = 0; i < N; i++) {
+        const j = (i + 1) % N;
+        if (i % 2) faces.push([outer + i, outer + j, inner + i], [outer + j, inner + j, inner + i]);
+        else faces.push([outer + i, outer + j, inner + j], [outer + i, inner + j, inner + i]);
+      }
+      outer = inner;
+    }
+    const top = pts.push([0, 0.1, 0.64 * side]) - 1;
+    for (let i = 0; i < N; i++) faces.push([outer + i, outer + ((i + 1) % N), top]);
+  }
+  const ramp = [[122, 16, 62], [205, 38, 92], [243, 92, 134], [255, 178, 200], [255, 236, 242]];
+  const light = [-0.46, -0.62, 0.64];
+  return (ctx, x, y, r, turn, tilt, wire) => {
+    const [cy, sy, cx, sx] = [Math.cos(turn), Math.sin(turn), Math.cos(tilt), Math.sin(tilt)];
+    const at = pts.map(([a, b, c]) => {
+      const x1 = a * cy + c * sy;
+      const z1 = c * cy - a * sy;
+      return [x1, b * cx - z1 * sx, z1 * cx + b * sx];
+    });
+    const shown = [];
+    for (const f of faces) {
+      const [a, b, c] = f.map((i) => at[i]);
+      const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
+      const v = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
+      let n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+      const mid = [(a[0] + b[0] + c[0]) / 3, (a[1] + b[1] + c[1]) / 3 - 0.06, (a[2] + b[2] + c[2]) / 3];
+      const len = Math.hypot(...n) || 1;
+      const out = n[0] * mid[0] + n[1] * mid[1] + n[2] * mid[2] < 0 ? -1 : 1;
+      n = n.map((q) => (q / len) * out);
+      if (n[2] <= 0) continue;
+      const lit = clamp(0.34 + 0.66 * (n[0] * light[0] + n[1] * light[1] + n[2] * light[2]), 0, 0.999) * (ramp.length - 1);
+      const k = Math.floor(lit);
+      shown.push([mid[2], a, b, c, ramp[k].map((q, i) => Math.round(q + (ramp[k + 1][i] - q) * (lit - k)))]);
+    }
+    shown.sort((a, b) => a[0] - b[0]);
+    ctx.lineJoin = "round";
+    for (const [, a, b, c, rgb] of shown) {
+      ctx.beginPath();
+      ctx.moveTo(x + a[0] * r, y + a[1] * r);
+      ctx.lineTo(x + b[0] * r, y + b[1] * r);
+      ctx.lineTo(x + c[0] * r, y + c[1] * r);
+      ctx.closePath();
+      ctx.fillStyle = ctx.strokeStyle = `rgb(${rgb.join()})`;
+      ctx.lineWidth = 0.8;
+      ctx.fill();
+      ctx.stroke();
+      if (wire > 0.02) {
+        ctx.strokeStyle = `rgba(255,255,255,${0.85 * wire})`;
+        ctx.lineWidth = 1.1;
+        ctx.stroke();
+        ctx.fillStyle = `rgba(255,255,255,${wire})`;
+        for (const q of [a, b, c]) ctx.fillRect(x + q[0] * r - 1.7, y + q[1] * r - 1.7, 3.4, 3.4);
+      }
+    }
+  };
+}
+
+// Valentine's: a rosy sky with heart balloons and a turning low-poly heart,
+// over a drift of candy hearts that tumble in and scatter under the mouse.
 function hearts(W, H, k, still) {
   const words = ["XOXO", "LOVE", "3D", "HUG", "POLY", "BE MINE", "CUTE"];
   const colors = ["#d92f5b", "#ef5b7b", "#f7a1bd", "#fbd0e0", "#b3244d", "#c9b5f5", "#f58aa6"];
-  const n = clamp(Math.round(W / 6.2), 60, 340);
+  const n = clamp(Math.round(W / 14), 28, 150);
   const path = (g, r) => {
     g.beginPath();
     g.moveTo(0, r * 1.02);
@@ -562,16 +652,142 @@ function hearts(W, H, k, still) {
     for (const o of b) o.a += ((o.x - o.px) / o.r) * 0.5;
   };
   if (still) for (let i = 0; i < 420; i++) step(1 / 60);
-  return (ctx, t, dt, m) => {
-    if (!still) step(1 / 60, m);
+
+  let pile = null;
+  let pileTop = H * 0.55;
+  let rest = 0;
+  const drawPile = (g) => {
     for (const o of b) {
       if (o.y < -40) continue;
+      g.save();
+      g.translate(o.x, o.y);
+      g.rotate(o.a);
+      g.drawImage(o.s.cv, -o.s.w / 2, -o.s.h / 2, o.s.w, o.s.h);
+      g.restore();
+    }
+  };
+  const wide = W > 700;
+  const hx = W * 0.5;
+  const hy = H * 0.43;
+  const back = layer(W, H, (g) => {
+    sky(g, W, H, [[0, "rgba(238,241,245,0)"], [0.22, "#fbe6ee"], [0.55, "#fbc3d3"], [0.85, "#f39ab8"], [1, "#e77aa2"]]);
+    [[126, 0.3], [108, 0.45]].forEach(([r, a]) => {
+      g.fillStyle = `rgba(255,246,236,${a})`;
+      g.beginPath();
+      dot(g, hx, hy, r * k);
+      g.fill();
+    });
+  });
+  // Banks of cloud: overlapping puffs on a flat base.
+  const bank = (base, size, gap, fill, seed) =>
+    strip(W, H, base - size * 0.9, (g) => {
+      g.fillStyle = fill;
+      g.fillRect(-PAD, base, W + PAD * 2, H);
+      g.beginPath();
+      for (let i = 0, x = -PAD - size; x < W + PAD + size; i++, x += gap * (0.6 + rnd(i, seed) * 0.8)) dot(g, x, base + size * 0.25, size * (0.45 + rnd(i, seed + 1) * 0.65));
+      g.fill();
+    });
+  const far = bank(H * 0.74, 40 * k, 50 * k, "#fbd5e1", 3);
+  const mid = bank(H * 0.84, 46 * k, 58 * k, "#f8bccf", 8);
+  const near = bank(H * 0.95, 48 * k, 62 * k, "#f19ab7", 14);
+  // Small clouds drifting by.
+  const puff = (w) =>
+    sprite(w, w * 0.45, (g) => {
+      g.fillStyle = "rgba(255,255,255,.75)";
+      g.beginPath();
+      [[0.2, 0.72, 0.12], [0.37, 0.52, 0.19], [0.58, 0.44, 0.2], [0.78, 0.68, 0.14]].forEach(([x, y, r]) => dot(g, w * x, w * 0.45 * y, w * r * 0.9));
+      g.fill();
+      g.clearRect(0, w * 0.36, w, w);
+    });
+  const drift = [[0.06, 0.24, 96], [0.3, 0.13, 70], [0.69, 0.2, 110], [0.92, 0.33, 78]].slice(0, wide ? 4 : 2).map(([x, y, w], i) => ({ x, y, s: puff(w * k), v: 5 + i * 2 }));
+  // Hot-air balloons shaped like hearts.
+  const balloon = (r, [c, d, e]) =>
+    sprite(r * 2.6, r * 3.7, (g) => {
+      const cx = r * 1.3;
+      g.strokeStyle = "#8c3a5c";
+      g.lineWidth = Math.max(0.8, r * 0.03);
+      g.beginPath();
+      [-1, 1].forEach((q) => {
+        g.moveTo(cx + q * r * 0.34, r * 1.95);
+        g.lineTo(cx + q * r * 0.17, r * 2.85);
+      });
+      g.stroke();
+      g.translate(cx, r * 1.2);
+      path(g, r);
+      g.save();
+      g.clip();
+      g.fillStyle = c;
+      g.fillRect(-r * 2, -r * 2, r * 4, r * 4);
+      // Panels, gathered at the foot of the balloon.
+      g.fillStyle = d;
+      [[-1.5, -0.86], [-0.3, 0.3], [0.86, 1.5]].forEach(([a, b]) => {
+        g.beginPath();
+        g.moveTo(0, r * 1.05);
+        g.bezierCurveTo(a * r * 0.9, r * 0.45, a * r, -r * 0.3, a * r * 0.8, -r * 1.2);
+        g.lineTo(b * r * 0.8, -r * 1.2);
+        g.bezierCurveTo(b * r, -r * 0.3, b * r * 0.9, r * 0.45, 0, r * 1.05);
+        g.fill();
+      });
+      g.fillStyle = "rgba(110,10,60,.12)";
+      g.beginPath();
+      g.rect(-r * 2, -r * 2, r * 4, r * 4);
+      g.ellipse(-r * 0.25, -r * 0.25, r * 1.15, r * 1.25, -0.5, 0, TAU);
+      g.fill("evenodd");
+      g.restore();
+      g.fillStyle = e;
+      g.beginPath();
+      g.roundRect ? g.roundRect(-r * 0.2, r * 1.62, r * 0.4, r * 0.32, r * 0.07) : g.rect(-r * 0.2, r * 1.62, r * 0.4, r * 0.32);
+      g.fill();
+      g.fillStyle = "rgba(255,255,255,.45)";
+      g.fillRect(-r * 0.2, r * 1.68, r * 0.4, r * 0.05);
+    });
+  const SKINS = [["#ef5b7b", "#fff0f5", "#8c4a5c"], ["#c9b5f5", "#8f77d6", "#6b4a7c"], ["#fff0f5", "#f7a1bd", "#a0566e"], ["#d92f5b", "#f58aa6", "#7c3550"]];
+  const balloons = (wide ? [[0.11, 0.4, 36, 0], [0.235, 0.24, 22, 1], [0.345, 0.5, 17, 3], [0.66, 0.3, 19, 2], [0.77, 0.47, 31, 1], [0.9, 0.26, 25, 3]] : [[0.13, 0.32, 24, 0], [0.86, 0.26, 20, 1]]).map(([x, y, r, c], i) => ({ x: x * W, y: y * H, i, s: balloon(Math.round(r * k), SKINS[c]), depth: r / 36, lift: 0 }));
+  const solid = polyHeart();
+  let wire = 0;
+  let turn = 0;
+  return (ctx, t, dt, m) => {
+    // Once the pile is at rest it is one picture, until the mouse comes near.
+    const stir = m.in && m.y > pileTop - 60;
+    if (stir) {
+      rest = 0;
+      pile = null;
+    }
+    if (!still && !pile) {
+      step(1 / 60, m);
+      let most = 0;
+      for (const o of b) most = Math.max(most, Math.abs(o.x - o.px) + Math.abs(o.y - o.py));
+      rest = most < 0.35 ? rest + 1 : 0;
+      if (rest > 45) {
+        pileTop = Math.max(0, Math.min(...b.map((o) => o.y - o.r * 1.3)));
+        pile = strip(W, H, pileTop, drawPile);
+      }
+    }
+    back(ctx, -m.p * 4);
+    for (const c of drift) ctx.drawImage(c.s.cv, ((c.x * W + t * c.v) % (W + c.s.w * 2)) - c.s.w, c.y * H, c.s.w, c.s.h);
+    far(ctx, -m.p * 8);
+    for (const q of balloons) {
+      const x = q.x + Math.sin(t * 0.22 + q.i * 1.9) * 16 * k - m.p * 22 * q.depth;
+      const y = q.y + Math.sin(t * 0.6 + q.i * 2.3) * 6 * k;
+      const over = m.in && Math.hypot(m.x - x, m.y - y) < q.s.w * 0.6;
+      q.lift += ((over ? 1 : 0) - q.lift) * Math.min(1, dt * 3);
       ctx.save();
-      ctx.translate(o.x, o.y);
-      ctx.rotate(o.a);
-      ctx.drawImage(o.s.cv, -o.s.w / 2, -o.s.h / 2, o.s.w, o.s.h);
+      ctx.translate(x, y - q.lift * 20 * k);
+      ctx.rotate(Math.sin(t * 0.6 + q.i) * 0.05);
+      ctx.drawImage(q.s.cv, -q.s.w / 2, -q.s.h * 0.36, q.s.w, q.s.h);
       ctx.restore();
     }
+    // The heart: rocks from side to side, leans to the mouse, and beats.
+    const close = m.in && Math.hypot(m.x - hx, m.y - hy) < 150 * k;
+    wire += ((close ? 1 : 0) - wire) * Math.min(1, dt * 5);
+    turn += ((m.in ? clamp((m.x - hx) / (W * 0.4), -1, 1) * 0.7 : 0) - turn) * Math.min(1, dt * 3);
+    const u = (t * 0.9) % 1;
+    const beat = 1 + 0.035 * Math.exp(-(((u - 0.12) / 0.05) ** 2)) + 0.025 * Math.exp(-(((u - 0.32) / 0.06) ** 2));
+    solid(ctx, hx - m.p * 12, hy + Math.sin(t * 0.8) * 3 * k, 88 * k * beat, Math.sin(t * 0.45) * 0.62 + turn, 0.1 + Math.sin(t * 0.33) * 0.1, wire);
+    mid(ctx, -m.p * 14);
+    near(ctx, -m.p * 20);
+    if (pile) pile(ctx);
+    else drawPile(ctx);
   };
 }
 
