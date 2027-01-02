@@ -10,9 +10,9 @@
 //   hang   attached to the header    back   fixed behind the content
 //   foot   on top of the footer: every scene has one, in festive-canvas/footers.js
 import { useEffect, useState } from "react";
-import { isPreview, useCards, useMotion, useSeason } from "./Festive";
+import { isPreview, useCards, useSeason } from "./Festive";
 import { Motif } from "./FestiveMotifs";
-import FestiveFooter, { PaintedPage } from "./festive-canvas/FestiveFooter";
+import FestiveFooter from "./festive-canvas/FestiveFooter";
 
 
 const INK = "#1b2430";
@@ -333,16 +333,87 @@ const Swarm = () => (
 
 /* ---------- Madaraka Day: a savannah panorama ---------- */
 
-const MadarakaBar = () => (
-  <Bar
-    left
-    className="min-h-14 pb-2"
-    style={{ backgroundColor: INK }}
-    hi="Happy Madaraka Day!"
-    text="Celebrating the day Kenya took charge of its own story."
-    edge={<div aria-hidden="true" className="absolute inset-x-0 bottom-0 h-2" style={{ background: `linear-gradient(#fff 0 1px, ${K_RED} 1px 4px, #fff 4px 5px, ${K_GREEN} 5px)` }} />}
-  />
+const Acacia = ({ x, y, s, trunk = "#3a2a2c", leaf = "#24493a", top = "#3f7350" }) => (
+  <g transform={`translate(${x} ${y}) scale(${s})`}>
+    <path d="M0 0 C-1 -8 -2 -13 0 -18 M0 -16 C-5 -24 -14 -25 -19 -32 M0 -17 C-2 -25 -5 -28 -5 -35 M0 -17 C4 -25 11 -27 18 -33" fill="none" stroke={trunk} strokeWidth="2.4" strokeLinecap="round" />
+    <path d="M-33 -31 C-30 -38 -19 -41 -9 -39 C0 -45 17 -44 24 -38 C32 -38 36 -33 33 -30 C14 -33 -14 -28 -33 -31Z" fill={leaf} />
+    <path d="M-25 -35 C-19 -39 -12 -40 -7 -38 C2 -43 14 -42 20 -38 C8 -38 -10 -35 -25 -35Z" fill={top} />
+  </g>
 );
+
+// The Madaraka Express, heading right. 820 x 34 with its headlight, wheels on the bottom edge.
+const Train = () => (
+  <svg width="820" height="34" viewBox="0 0 820 34" className="block">
+    <defs>
+      <linearGradient id="pt-beam"><stop stopColor="#fff3c4" stopOpacity=".85" /><stop offset="1" stopColor="#fff3c4" stopOpacity="0" /></linearGradient>
+      <linearGradient id="pt-coach" x2="0" y2="1"><stop stopColor="#fffaf0" /><stop offset="1" stopColor="#e9d8bd" /></linearGradient>
+    </defs>
+    <path d="M696 19 L820 8 V34 L696 25Z" fill="url(#pt-beam)" />
+    {range(4).map((i) => (
+      <g key={i} transform={`translate(${i * 142} 0)`}>
+        <rect x="136" y="23" width="10" height="4" fill="#2a2f38" />
+        <rect x="12" y="1.6" width="112" height="4" rx="2" fill="#b9aa95" />
+        <rect x="1" y="4" width="136" height="23" rx="3.5" fill="url(#pt-coach)" />
+        {range(7).map((j) => <rect key={j} x={18 + j * 14.8} y="8" width="11" height="7.5" rx="1.6" fill={(i + j) % 4 === 1 ? "#48656b" : "#ffd873"} />)}
+        {[5, 124].map((x) => <rect key={x} x={x} y="7" width="9" height="19" rx="1.5" fill="#d8c3a2" />)}
+        <path d="M1 18.5 H137 V20 H1Z" fill={INK} /><path d="M1 20 H137 V23 H1Z" fill={K_RED} /><path d="M1 23 H137 V25 H1Z" fill={K_GREEN} />
+        <rect x="12" y="27" width="30" height="3" fill="#2a2f38" /><rect x="96" y="27" width="30" height="3" fill="#2a2f38" />
+        {[18, 36, 102, 120].map((x) => <g key={x}><circle cx={x} cy="30" r="4" fill="#2a2f38" /><circle cx={x} cy="30" r="1.6" fill="#a9b3b8" /></g>)}
+      </g>
+    ))}
+    <g transform="translate(568 0)">
+      <rect x="18" y="0.6" width="44" height="5" rx="1.5" fill="#b9aa95" />
+      <path d="M1 7 Q1 3.6 5 3.6 H92 C106 3.6 120 11 128 20 Q131 25 126 27.5 H1Z" fill={K_RED} />
+      <path d="M1 17 H125.4 L128 20 Q129.4 22.4 128.8 24 H1Z" fill="#fff6e4" /><path d="M1 24 H128.8 Q128.4 26.4 126 27.5 H1Z" fill={K_GREEN} />
+      <path d="M5 3.6 H92 C97 3.6 102 4.6 106.6 6.2 H1.1 Q1.8 3.6 5 3.6Z" fill="#ec5a5c" />
+      <path d="M95 6.4 C106 7.4 114 11.4 119.4 16 H99 Q95 16 95 12.6Z" fill="#29424d" /><path d="M101 7.2 L108 9.4 L104 16 H98.8Z" fill="#7fb2bd" />
+      <rect x="83" y="7" width="8.5" height="8.6" rx="1.5" fill="#ffd873" />
+      {range(5).map((j) => <rect key={j} x={8 + j * 5} y="7.5" width="2.6" height="7" rx="1" fill="#9c1824" />)}
+      <text x="36" y="13.4" fontSize="6.6" fontWeight="700" letterSpacing=".4" fill="#fff6e4">EXPRESS</text>
+      <circle cx="125.5" cy="21" r="2.2" fill="#fff8d8" />
+      <rect x="10" y="27" width="34" height="3" fill="#2a2f38" /><rect x="82" y="27" width="34" height="3" fill="#2a2f38" />
+      {[15, 27, 39, 87, 99, 111].map((x) => <g key={x}><circle cx={x} cy="30" r="4" fill="#2a2f38" /><circle cx={x} cy="30" r="1.6" fill="#a9b3b8" /></g>)}
+    </g>
+  </svg>
+);
+
+function MadarakaBar() {
+  const [open, close] = useGreeting();
+  if (!open) return null;
+  return (
+    <div className="relative z-50 h-[156px] overflow-hidden text-white sm:h-[140px]" style={{ background: "linear-gradient(#0c3732, #17564b 42%, #b98a55 68%, #f3b766 82%, #f8d595)" }}>
+      <div aria-hidden="true">
+        <Wide h={140}>
+          <circle cx="1230" cy="92" r="70" fill="#ffe3a0" opacity=".22" /><circle cx="1230" cy="92" r="50" fill="#ffe3a0" opacity=".35" /><circle cx="1230" cy="92" r="33" fill="#fff0c2" />
+          <path d="M0 102 C160 84 300 92 420 98 C560 74 700 78 830 96 C960 84 1120 92 1260 98 C1420 76 1560 80 1690 94 C1780 86 1860 88 1920 92 V140 H0Z" fill="#c9854f" />
+          <path d="M0 112 C200 96 420 112 640 106 C860 98 1060 114 1290 107 C1500 99 1720 112 1920 104 V140 H0Z" fill="#8a6440" />
+          {[[130, 108, 0.62], [395, 110, 0.5], [610, 107, 0.7], [905, 106, 0.55], [1085, 111, 0.74], [1385, 106, 0.6], [1560, 105, 0.78], [1790, 108, 0.62]].map(([x, y, s]) => <Acacia key={x} x={x} y={y} s={s} trunk="#5b4234" leaf="#3f5d3e" top="#6f8a50" />)}
+          <path d="M0 128 C240 116 520 130 800 122 C1080 116 1320 130 1600 121 C1740 118 1840 124 1920 122 V140 H0Z" fill="#2c5a41" />
+          <path d="M1120 40 q5 -5 9 0 q4 -5 9 0 M1146 50 q4 -4 7 0 q3 -4 7 0 M1168 37 q4 -4 7 0 q3 -4 7 0" fill="none" stroke="#f6d9a4" strokeWidth="1.6" strokeLinecap="round" />
+        </Wide>
+        <div className="pt-train absolute bottom-[29px] left-0"><Train /></div>
+        {/* The viaduct, in real pixels so the train always sits on its rails. */}
+        <svg className="absolute inset-x-0 bottom-0 h-[30px] w-full">
+          <pattern id="pt-viaduct" width="132" height="30" patternUnits="userSpaceOnUse">
+            <path d="M52 11 H80 L75 16 V30 H57 V16Z" fill="#cdb692" /><path d="M67 11 H80 L75 16 V30 H67Z" fill="#a58a69" />
+            <path d="M0 0 H132 V1.6 H0Z" fill="#5d666c" />
+            <path d="M0 1.6 H132 V4.4 H0Z" fill={INK} /><path d="M0 4.4 H132 V5.2 H0Z" fill="#fff" /><path d="M0 5.2 H132 V8 H0Z" fill={K_RED} /><path d="M0 8 H132 V8.8 H0Z" fill="#fff" /><path d="M0 8.8 H132 V11.6 H0Z" fill={K_GREEN} />
+            <path d="M0 11.6 H132 V13 H0Z" fill="#14281f" opacity=".35" />
+          </pattern>
+          <rect width="100%" height="30" fill="url(#pt-viaduct)" />
+          <rect y="26" width="100%" height="4" fill="#1f4532" />
+        </svg>
+      </div>
+      <div className="relative mx-auto max-w-[1360px] px-4 pr-12 pt-3.5 sm:px-8">
+        <p className="text-[13px] leading-snug sm:text-[14px]">
+          <span className="block text-[20px] font-semibold leading-tight text-[#ffe08a] sm:text-[24px]">Happy Madaraka Day!</span>
+          Celebrating the day Kenya took charge of its own story.
+        </p>
+      </div>
+      <button type="button" aria-label="Hide greeting" onClick={close} className="absolute right-3 top-4 z-10 rounded-md px-2 text-white/70 hover:text-white">×</button>
+    </div>
+  );
+}
 
 /* ---------- Jamhuri Day: the flag itself, flying ---------- */
 
@@ -567,7 +638,7 @@ const LightSides = () => (
   </div>
 );
 
-/* ---------- World Art Day: a stroke of paint, and a page to paint on ---------- */
+/* ---------- World Art Day: a stroke of paint ---------- */
 
 // One loaded brush, bristle by bristle: gold and coral along the top, deep blue
 // through the middle (the text sits on it), teal underneath.
@@ -596,7 +667,7 @@ function BrushStroke() {
         </svg>
         <p className="relative flex h-full flex-col justify-center pl-9 pr-16 text-[13px] leading-tight text-white sm:pl-12 sm:text-[14px]">
           <span className="text-[18px] font-semibold text-[#ffe692] sm:text-[24px]">Happy World Art Day!</span>
-          <span>Go make something, even if it&apos;s a default cube.<span className="hidden [@media(hover:hover)_and_(pointer:fine)]:sm:inline motion-reduce:!hidden"> This page is wet paint: move your mouse.</span></span>
+          <span>Go make something, even if it&apos;s a default cube.</span>
         </p>
         <span aria-hidden="true" className="pt-brush absolute -top-3 right-0 max-sm:hidden lg:-right-6"><span className="block rotate-[38deg]"><Motif m={c("brush", "#22459a")} size={104} /></span></span>
         <button type="button" aria-label="Hide greeting" onClick={close} className="absolute right-8 top-1/2 -translate-y-1/2 px-2 text-white/80 hover:text-white sm:right-24">×</button>
@@ -604,8 +675,6 @@ function BrushStroke() {
     </div>
   );
 }
-
-const Painted = () => useMotion() && <PaintedPage />;
 
 /* ---------- Diwali: a rangoli ringed with lamps ---------- */
 
@@ -642,7 +711,7 @@ const SCENES = {
   mothersday: { under: GreetingCard },
   fathersday: { top: Workshop },
   africaday: { top: () => <Bar className="min-h-11" style={{ backgroundColor: "#21164a" }} hi="Happy Africa Day!" text="Building the future, one render at a time." />, back: LightSides },
-  artday: { under: BrushStroke, back: Painted },
+  artday: { under: BrushStroke },
   diwali: { top: LampRow },
 };
 
