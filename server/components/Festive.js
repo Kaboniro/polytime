@@ -42,7 +42,7 @@ const winterWorker = () => new Worker(new URL("./festive-canvas/winter.worker.js
 const winterFallback = () => import("./festive-canvas/winter");
 
 // False until mounted, and for visitors who prefer reduced motion.
-function useMotion() {
+export function useMotion() {
   const [on, setOn] = useState(false);
   useEffect(() => setOn(!window.matchMedia("(prefers-reduced-motion: reduce)").matches), []);
   return on;
